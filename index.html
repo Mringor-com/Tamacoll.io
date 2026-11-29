@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>花瓣游戏</title>
+<title>花瓣游戏 (最终完整版)</title>
 <style>
-* { -webkit-tap-highlight-color: transparent; }
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body {
   margin: 0;
   overflow: hidden;
@@ -91,7 +91,7 @@ canvas { display: block; }
   flex-direction: column;
   gap: 12px;
   box-shadow: 0 10px 30px rgba(0,0,0,.8);
-  transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s, height .3s ease;
+  transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s;
 }
 .panel.show {
   transform: translate(-50%,-50%) scale(1);
@@ -121,7 +121,6 @@ canvas { display: block; }
 }
 .setting-row button:active { transform: scale(.94); }
 
-/* 缩短的圆滑白条 */
 .setting-row input[type="range"] {
   flex: 0 0 50px;
   margin: 0 6px;
@@ -156,18 +155,21 @@ canvas { display: block; }
   cursor: pointer;
   font-weight: bold;
 }
+
 #settingsPanel { width: 85%; max-width: 350px; }
+
 #layoutPanel {
   top: 15px;
   left: 15px;
   transform: scale(.9);
   opacity: 0;
   pointer-events: none;
-  padding: 15px 15px 40px 15px; /* 底部加大留白 */
-  width: 240px;
+  width: 260px;
+  max-height: 75vh;
   border-color: #ffd93d;
   border-radius: 15px;
   transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s, height .35s ease;
+  padding: 15px 10px 15px 15px;
 }
 #layoutPanel.show {
   transform: scale(1);
@@ -175,16 +177,17 @@ canvas { display: block; }
   pointer-events: auto;
 }
 
-/* 抽屉效果 */
-#layoutContent {
-  overflow: hidden;
-  transition: max-height .3s ease;
-  max-height: 1200px;
+#layoutPanel-header {
+  cursor: move;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid rgba(255,255,255,.2);
+  padding-bottom: 5px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
-#layoutPanel.collapsed #layoutContent {
-  max-height: 0;
-}
-#layoutPanel.collapsed h2 { font-size: 16px; }
 #toggleCollapse {
   background: transparent;
   border: none;
@@ -197,22 +200,45 @@ canvas { display: block; }
 }
 #toggleCollapse:active { transform: scale(.94); }
 
-#layoutPanel-header {
-  cursor: move;
+#layoutContent {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  border-bottom: 1px solid rgba(255,255,255,.2);
-  padding-bottom: 5px;
-  margin-bottom: 10px;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  transition: max-height .3s ease, opacity .3s ease;
+  max-height: 1000px;
 }
+#layoutPanel.collapsed #layoutContent {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scroll-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+  margin-bottom: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.3) transparent;
+}
+.scroll-wrapper::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.3);
+  border-radius: 3px;
+}
+
 .dynamic-inner { transition: opacity .18s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
 #saveExitBtn, #cancelExitBtn {
   width: 100%;
-  margin-top: 10px;
   padding: 10px;
   border-radius: 10px;
   border: none;
@@ -221,15 +247,9 @@ canvas { display: block; }
   transition: transform .12s ease;
   flex-shrink: 0;
 }
-#saveExitBtn { background: #ff6b9d; }
-#cancelExitBtn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); margin-top: 6px; }
+#saveExitBtn { background: #ff6b9d; margin-bottom: 6px;}
+#cancelExitBtn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); }
 #saveExitBtn:active, #cancelExitBtn:active { transform: scale(.94); }
-
-.dragging {
-  border: 2px dashed #ffd93d !important;
-  box-shadow: 0 0 15px #ffd93d;
-  z-index: 999;
-}
 </style>
 </head>
 <body>
@@ -252,8 +272,10 @@ canvas { display: block; }
     <button id="toggleCollapse">▼</button>
   </div>
   <div id="layoutContent">
-    <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
-    <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
+    <div class="scroll-wrapper">
+      <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
+      <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
     <button id="saveExitBtn">保存并退出</button>
     <button id="cancelExitBtn">不保存退出</button>
   </div>
@@ -271,6 +293,7 @@ function resize() {
   W = window.innerWidth;
   H = window.innerHeight;
   
+  // 全局高清防糊处理
   cvs.width = W * dpr;
   cvs.height = H * dpr;
   cvs.style.width = W + 'px';
@@ -320,6 +343,7 @@ let settings = JSON.parse(JSON.stringify(defaultSettings));
 let uiPos = JSON.parse(JSON.stringify(defaultUiPos));
 let backupSettings, backupUiPos;
 
+// 读取本地存储
 try {
   let savedSettings = localStorage.getItem('tamacoll_settings');
   if (savedSettings) settings = JSON.parse(savedSettings);
@@ -351,8 +375,8 @@ function animatePanelHeight() {
   if (layoutPanel.classList.contains('collapsed')) {
     layoutPanel.style.height = '60px';
   } else {
-    const target = layoutPanel.querySelector('#layoutContent').scrollHeight + 70;
-    layoutPanel.style.height = target + 'px';
+    // 计算内容高度，但受限于 max-height 75vh (CSS中已设)
+    layoutPanel.style.height = ''; 
   }
 }
 
@@ -537,7 +561,6 @@ function setDynamicContent(html, build) {
     dynamicSettings.innerHTML = html;
     if (build) build();
     dynamicSettings.classList.remove('fade');
-    animatePanelHeight();
   }, 180);
 }
 
@@ -741,19 +764,22 @@ function initP(n, initialCd = 0) {
   for (let i = 0; i < n; i++) {
     let targetO = i * (Math.PI * 2 / n);
     let currentO = targetO;
+    let oldCd = 0, oldAppear = 1;
     
-    // 如果之前有这片花瓣，继承它的当前角度，实现平滑挤开，且不重置冷却
+    // 完美继承旧花瓣状态，绝不重新冷却
     if (oldPts && oldPts[i]) {
       currentO = oldPts[i].o;
+      oldCd = oldPts[i].cd;
+      oldAppear = oldPts[i].appear;
     }
     
     let isNew = (i === n - 1) && initialCd > 0;
     P.pts.push({ 
       o: currentO, 
       targetO: targetO,
-      cd: isNew ? initialCd : 0, 
+      cd: isNew ? initialCd : oldCd, 
       r: 10, 
-      appear: isNew ? 0 : 1, 
+      appear: isNew ? 0 : oldAppear, 
       pop: isNew ? 0 : 1
     });
   }
@@ -1225,6 +1251,7 @@ function draw() {
     }
     ctx.globalAlpha = 1;
 
+    // 高亮发光并贴边
     if (hl.pPreview > 0.01) {
       ctx.save();
       ctx.globalAlpha = hl.pPreview;
@@ -1684,6 +1711,7 @@ function drawMinimap() {
   const w = minimapCanvas.width, h = minimapCanvas.height;
   if (w < 2 || h < 2) return;
   
+  // 初始 500x500（半径250），第一档 1000x1000（半径500），第二档全图
   let viewRadius = 250;
   if (mapZoom === 1) viewRadius = 500;
   if (mapZoom === 2) viewRadius = WORLD;
