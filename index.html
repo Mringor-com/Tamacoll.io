@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>花瓣游戏 (最终完整版)</title>
+<title>花瓣游戏 (终极丝滑版)</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body {
@@ -64,12 +64,12 @@ canvas { display: block; }
   overflow: hidden;
   z-index: 50;
   background: #000;
-  transition: width .4s cubic-bezier(.25,.8,.3,1),
-              height .4s cubic-bezier(.25,.8,.3,1),
-              top .4s cubic-bezier(.25,.8,.3,1),
-              left .4s cubic-bezier(.25,.8,.3,1),
-              right .4s cubic-bezier(.25,.8,.3,1),
-              transform .4s cubic-bezier(.25,.8,.3,1),
+  transition: width .45s cubic-bezier(.25,.8,.3,1),
+              height .45s cubic-bezier(.25,.8,.3,1),
+              top .45s cubic-bezier(.25,.8,.3,1),
+              left .45s cubic-bezier(.25,.8,.3,1),
+              right .45s cubic-bezier(.25,.8,.3,1),
+              transform .45s cubic-bezier(.25,.8,.3,1),
               opacity .18s ease;
 }
 #minimapContainer.pressed { transform: scale(.94); }
@@ -222,6 +222,7 @@ canvas { display: block; }
   margin-bottom: 10px;
   scrollbar-width: thin;
   scrollbar-color: rgba(255,255,255,0.3) transparent;
+  -webkit-overflow-scrolling: touch; /* 顺滑滚动 */
 }
 .scroll-wrapper::-webkit-scrollbar {
   width: 6px;
@@ -375,7 +376,6 @@ function animatePanelHeight() {
   if (layoutPanel.classList.contains('collapsed')) {
     layoutPanel.style.height = '60px';
   } else {
-    // 计算内容高度，但受限于 max-height 75vh (CSS中已设)
     layoutPanel.style.height = ''; 
   }
 }
@@ -875,6 +875,7 @@ cvs.addEventListener('touchend', e => {
 });
 
 let currentPetalRadius = 46;
+let currentPetalVel = 0; // 物理弹性伸缩
 const maxPetalRadius = 90, minPetalRadius = 25;
 let isALong = false, isBLong = false, isAClicked = false, isBClicked = false;
 
@@ -978,13 +979,15 @@ function shortestAngle(from, to) {
 }
 
 function upd(dt) {
+  // 花瓣丝滑弹性物理
   let targetRadius = 46;
   if (isALong || isAClicked) targetRadius = maxPetalRadius;
   if (isBLong || isBClicked) targetRadius = minPetalRadius;
   
-  let sp = (targetRadius - currentPetalRadius) * 0.15;
-  currentPetalRadius += sp * dt;
-  if(Math.abs(targetRadius - currentPetalRadius) < 0.1) currentPetalRadius = targetRadius;
+  let force = (targetRadius - currentPetalRadius) * 0.15; // 弹力
+  currentPetalVel += force * dt;
+  currentPetalVel *= Math.pow(0.8, dt); // 阻尼摩擦
+  currentPetalRadius += currentPetalVel * dt;
 
   if (joy.act) {
     P.vx += joy.dx * P.accel * dt;
@@ -1157,7 +1160,7 @@ function upd(dt) {
   for (let i = DMG_TEXTS.length - 1; i >= 0; i--) {
     let d = DMG_TEXTS[i];
     if (d.life > 0) {
-      d.alpha = Math.min(1, d.alpha + 0.3 * dt);
+      d.alpha = Math.min(1, d.alpha + 0.5 * dt); // 伤害飘字淡入极快
       d.scale += (1 - d.scale) * 0.4 * dt;
       d.x += d.vx * dt * 1.5;
       d.y += d.vy * dt * 1.5;
@@ -1165,7 +1168,7 @@ function upd(dt) {
       d.life -= 0.04 * dt;
       if (d.life <= 0) d.life = 0;
     } else {
-      d.alpha -= 0.1 * dt;
+      d.alpha -= 0.15 * dt; // 伤害飘字淡出加快
       if (d.alpha <= 0) DMG_TEXTS.splice(i, 1);
     }
   }
@@ -1251,7 +1254,6 @@ function draw() {
     }
     ctx.globalAlpha = 1;
 
-    // 高亮发光并贴边
     if (hl.pPreview > 0.01) {
       ctx.save();
       ctx.globalAlpha = hl.pPreview;
@@ -1711,7 +1713,6 @@ function drawMinimap() {
   const w = minimapCanvas.width, h = minimapCanvas.height;
   if (w < 2 || h < 2) return;
   
-  // 初始 500x500（半径250），第一档 1000x1000（半径500），第二档全图
   let viewRadius = 250;
   if (mapZoom === 1) viewRadius = 500;
   if (mapZoom === 2) viewRadius = WORLD;
@@ -1861,4 +1862,4 @@ cvs.addEventListener('touchend', () => {
 requestAnimationFrame(loop);
 </script>
 </body>
-  </html>
+</html>
