@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>花瓣游戏 (最终完美版)</title>
+<title>花瓣游戏</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body {
@@ -423,6 +423,7 @@ document.getElementById('cancelExitBtn').onclick = () => {
   settings = JSON.parse(JSON.stringify(backupSettings));
   uiPos = JSON.parse(JSON.stringify(backupUiPos));
   updateUIVisuals();
+  openSettingsPanel(); // 退回设置页
 };
 document.getElementById('toggleCollapse').onclick = () => {
   layoutPanel.classList.toggle('collapsed');
@@ -900,6 +901,7 @@ function loop(now) {
   if (labelA) labelA.style.opacity = breath;
   if (labelB) labelB.style.opacity = breath;
 
+  // 黄线淡入淡出
   for (let k in hl) {
     let t = (hlTarget === k) ? 1 : 0;
     hl[k] += (t - hl[k]) * .2 * dt;
@@ -1191,14 +1193,12 @@ function draw() {
       ctx.roundRect(W/2 - w / 2, barY, w, 4, 2);
       ctx.fill();
       
-      // 预览残影血条
       if (P.displayHp > 0) {
         ctx.fillStyle = '#7d1a1a';
         ctx.beginPath();
         ctx.roundRect(W/2 - w / 2, barY, w * (P.displayHp / P.mhp), 4, 2);
         ctx.fill();
       }
-      // 预览真血条
       if (cur.hpBarDisplay > 0) {
         ctx.fillStyle = '#e05353';
         ctx.beginPath();
@@ -1221,6 +1221,8 @@ function draw() {
       ctx.strokeStyle = '#ffd93d';
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#ffd93d';
       ctx.beginPath();
       ctx.arc(W/2, H/2, P.r + 2, 0, 7);
       ctx.stroke();
@@ -1242,6 +1244,8 @@ function draw() {
       ctx.strokeStyle = '#ffd93d';
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#ffd93d';
       ctx.beginPath();
       ctx.arc(fx, fy, 20 + 2, 0, 7);
       ctx.stroke();
@@ -1284,6 +1288,8 @@ function draw() {
       ctx.strokeStyle = '#ffd93d';
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#ffd93d';
       ctx.beginPath();
       ctx.arc(uiPos.joy.x, jy, JR * cur.joySize + 2, 0, 7);
       ctx.stroke();
@@ -1533,6 +1539,8 @@ function drawPlayerHUD() {
     ctx.strokeStyle = '#ffd93d';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#ffd93d';
     ctx.beginPath();
     ctx.arc(avX, avY, avR + 2, 0, 7);
     ctx.stroke();
@@ -1591,6 +1599,8 @@ function drawPlayerHUD() {
     ctx.strokeStyle = '#ffd93d';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#ffd93d';
     roundRect(barX - barW / 2 - 2, barY - halfH - 2, barW + 4, barH + 4, 12 * hScale);
     ctx.stroke();
     ctx.restore();
