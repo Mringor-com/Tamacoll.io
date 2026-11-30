@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>拾取逻辑修复测试</title>
+<title>拾取逻辑终极修复测试</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -41,7 +41,6 @@ let paramFadeT = 0.3;
 let paramLife = 5.0;
 let paramReset = 3;
 
-// 修改参数事件
 document.getElementById('valSpawnT').onclick = () => {
   let v = prompt("生成变大淡入时间(秒):", paramSpawnT);
   if (v !== null && !isNaN(v)) { paramSpawnT = parseFloat(v); document.getElementById('valSpawnT').innerText = paramSpawnT; }
@@ -61,7 +60,6 @@ document.getElementById('valReset').onclick = () => {
 
 // 主角
 const P = { x: W/2, y: H/2, r: 16, vx: 0, vy: 0 };
-// 花瓣参数
 let currentPetalRadius = 46;
 let currentPetalVel = 0; 
 let isRotating = true;
@@ -75,20 +73,18 @@ function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
   let newPts = [];
   
-  // 遍历新的花瓣总数
   for (let i = 0; i < newCount; i++) {
     let targetO = i * (Math.PI * 2 / newCount);
     let currentO = targetO;
     let oldCd = 0, oldAppear = 1;
     
-    // 如果这个位置之前有花瓣，完美继承它的状态（角度、冷却、透明度）
+    // 如果旧花瓣存在，继承角度和冷却状态
     if (oldPts && oldPts[i]) {
       currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
     
-    // 只有最后新加的那一片，才给予冷却时间
     let isNew = (i === newCount - 1) && initialCd > 0;
     
     newPts.push({ 
@@ -104,58 +100,43 @@ function initP(newCount, initialCd = 0) {
 }
 initP(petalCount);
 
-// 黄点
 const D = [];
 function spawnDot() {
-  D.push({
-    x: Math.random() * W, y: Math.random() * H,
-    r: 10,
-    age: 0, 
-    spawnT: 0, 
-    fading: false, 
-    fadeT: 0 
-  });
+  D.push({ x: Math.random() * W, y: Math.random() * H, r: 10, age: 0, spawnT: 0, fading: false, fadeT: 0 });
 }
 
-// 滑动移动
-let touchStartX = 0, touchStartY = 0;
-let isDragging = false;
+let touchStartX = 0, touchStartY = 0, isDragging = false;
 cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
 cvs.addEventListener('touchmove', e => {
   if (!isDragging) return;
   let dx = e.touches[0].clientX - touchStartX;
   let dy = e.touches[0].clientY - touchStartY;
-  P.x += dx * 0.8;
-  P.y += dy * 0.8;
-  touchStartX = e.touches[0].clientX;
-  touchStartY = e.touches[0].clientY;
+  P.x += dx * 0.8; P.y += dy * 0.8;
+  touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY;
   e.preventDefault();
 });
 cvs.addEventListener('touchend', () => isDragging = false);
 
-// 按钮
 document.getElementById('toggleRotBtn').onclick = () => {
   isRotating = !isRotating;
   document.getElementById('toggleRotBtn').innerText = isRotating ? "停止旋转" : "继续旋转";
 };
 
-// 游戏循环
 let last = performance.now();
 function loop(now) {
   let dt = Math.min((now - last) / 16.67, 2);
   let dtSec = dt / 60;
   last = now;
 
-  // 1. 花瓣伸缩物理（丝滑）
   let force = (46 - currentPetalRadius) * 0.08; 
   currentPetalVel += force * dt;
   currentPetalVel *= Math.pow(0.75, dt); 
   currentPetalRadius += currentPetalVel * dt;
 
-  // 2. 花瓣旋转与状态
   if (isRotating) petalAngle += 0.04 * dt;
+  
   Pts.forEach(p => {
-    // 平滑挤开让位
+    // 平滑转位，不会瞬间跳变
     p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
     
     // 冷却逻辑
@@ -169,36 +150,29 @@ function loop(now) {
     if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.08 * dt);
   });
 
-  // 3. 随机生成黄点
   if (Math.random() < 0.01) spawnDot();
 
-  // 4. 更新黄点
   for (let i = D.length - 1; i >= 0; i--) {
     let d = D[i];
-    // 生长淡入
     if (d.spawnT < paramSpawnT) {
       d.spawnT += dtSec;
       if (d.spawnT > paramSpawnT) d.spawnT = paramSpawnT;
     }
     
-    // 是否被吃
     let dist = Math.hypot(P.x - d.x, P.y - d.y);
     if (dist < P.r + d.r && !d.fading) {
       d.fading = true;
-      // 吃掉了，花瓣数增加
       if (petalCount < 10) {
         petalCount++;
-        initP(petalCount, 150); // 2.5秒冷却 (150帧)
+        initP(petalCount, 150); // 新花瓣进入2.5秒冷却
       }
     }
 
-    // 寿命
     if (!d.fading) {
       d.age += dtSec;
       if (d.age > paramLife) d.fading = true;
     }
 
-    // 缩小淡出
     if (d.fading) {
       d.fadeT += dtSec;
       if (d.fadeT > paramFadeT) {
@@ -208,27 +182,13 @@ function loop(now) {
     }
   }
 
-  // 5. 绘制
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
 
-  // 画黄点
   D.forEach(d => {
-    let scale = 1;
-    let alpha = 1;
-    
-    if (d.spawnT < paramSpawnT) {
-      let t = d.spawnT / paramSpawnT;
-      scale = t;
-      alpha = t;
-    }
-    
-    if (d.fading) {
-      let t = 1 - (d.fadeT / paramFadeT);
-      scale *= t;
-      alpha *= t;
-    }
-
+    let scale = 1, alpha = 1;
+    if (d.spawnT < paramSpawnT) { let t = d.spawnT / paramSpawnT; scale = t; alpha = t; }
+    if (d.fading) { let t = 1 - (d.fadeT / paramFadeT); scale *= t; alpha *= t; }
     ctx.globalAlpha = alpha;
     ctx.beginPath();
     ctx.arc(d.x, d.y, d.r * scale, 0, 7);
@@ -237,12 +197,12 @@ function loop(now) {
     ctx.globalAlpha = 1;
   });
 
-  // 画花瓣
   Pts.forEach(p => {
     if (p.cd > 0 && p.appear <= 0.01) return;
     let a = petalAngle + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
+    // 新花瓣弹出逻辑
     if (p.pop > 0) {
       dist = P.r + (baseDist - P.r) * (1 - p.pop);
       if (dist < P.r) dist = P.r;
@@ -259,7 +219,6 @@ function loop(now) {
     ctx.globalAlpha = 1;
   });
 
-  // 画主角
   ctx.beginPath();
   ctx.arc(P.x, P.y, P.r, 0, 7);
   ctx.fillStyle = '#4dabf7';
