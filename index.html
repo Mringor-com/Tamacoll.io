@@ -3,36 +3,81 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>测试花瓣弹性</title>
+<title>花瓣物理测试版</title>
 <style>
-body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; }
+* { -webkit-tap-highlight-color: transparent; }
+body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
 canvas { display: block; }
-.btn { position: fixed; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #fff; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); font-size: 28px; z-index: 10; }
+.btn { position: fixed; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #fff; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); font-size: 28px; z-index: 10; transition: transform .1s; }
+.btn:active { transform: scale(.9); }
 #btnA { width: 70px; height: 70px; bottom: 120px; right: 30px; }
 #btnB { width: 70px; height: 70px; bottom: 30px; right: 120px; }
+
+/* 左上角调参面板 */
+#debugPanel {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  background: rgba(0,0,0,0.7);
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+.debug-row { display: flex; justify-content: space-between; gap: 15px;}
+.debug-val { color: #4dabf7; cursor: pointer; font-weight: bold; text-decoration: underline; }
+.debug-val:active { color: #ff6b9d; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="btnA" class="btn">A</div>
 <div id="btnB" class="btn">B</div>
+
+<div id="debugPanel">
+  <div class="debug-row"><span>弹力系数:</span><span class="debug-val" id="valForce">0.08</span></div>
+  <div class="debug-row"><span>阻力阻尼:</span><span class="debug-val" id="valDamp">0.75</span></div>
+</div>
+
 <script>
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
+// 默认参数
+let forceFactor = 0.08;
+let dampingFactor = 0.75;
+
+// 绑定点击修改参数事件
+document.getElementById('valForce').onclick = () => {
+  let v = prompt("输入弹力系数 (建议 0.01 ~ 0.3):", forceFactor);
+  if (v !== null && !isNaN(v)) {
+    forceFactor = parseFloat(v);
+    document.getElementById('valForce').innerText = forceFactor;
+  }
+};
+document.getElementById('valDamp').onclick = () => {
+  let v = prompt("输入阻力阻尼 (建议 0.5 ~ 0.99，越大惯性越小):", dampingFactor);
+  if (v !== null && !isNaN(v)) {
+    dampingFactor = parseFloat(v);
+    document.getElementById('valDamp').innerText = dampingFactor;
+  }
+};
+
 // 主角状态
-const P = { x: W/2, y: H/2, r: 16, vx: 0, vy: 0, accel: 0.45, friction: 0.88, maxSpeed: 4 };
+const P = { x: W/2, y: H/2, r: 16, vx: 0, vy: 0, friction: 0.85 };
 let currentPetalRadius = 46;
-let currentPetalVel = 0; // 花瓣伸缩的惯性速度
+let currentPetalVel = 0; 
 const maxPetalRadius = 90, minPetalRadius = 25;
 let isALong = false, isBLong = false;
 
-// 花瓣数组
 const Pts = [];
 for (let i = 0; i < 5; i++) Pts.push({ o: i * (Math.PI * 2 / 5), r: 10 });
 
-// 按键监听
 document.getElementById('btnA').addEventListener('touchstart', e => { e.preventDefault(); isALong = true; });
 document.getElementById('btnA').addEventListener('touchend', e => { e.preventDefault(); isALong = false; });
 document.getElementById('btnB').addEventListener('touchstart', e => { e.preventDefault(); isBLong = true; });
@@ -43,27 +88,26 @@ function loop(now) {
   let dt = Math.min((now - last) / 16.67, 2);
   last = now;
 
-  // 1. 花瓣伸缩物理（这就是你需要测试手感的核心）
+  // 花瓣伸缩物理
   let targetRadius = 46;
   if (isALong) targetRadius = maxPetalRadius;
   if (isBLong) targetRadius = minPetalRadius;
   
-  let force = (targetRadius - currentPetalRadius) * 0.15; // 弹力系数
+  let force = (targetRadius - currentPetalRadius) * forceFactor; 
   currentPetalVel += force * dt;
-  currentPetalVel *= Math.pow(0.7, dt); // 阻尼摩擦（惯性大小）
+  currentPetalVel *= Math.pow(dampingFactor, dt); 
   currentPetalRadius += currentPetalVel * dt;
 
-  // 2. 主角移动
+  // 主角移动
   P.vx *= Math.pow(P.friction, dt);
   P.vy *= Math.pow(P.friction, dt);
   P.x += P.vx * dt;
   P.y += P.vy * dt;
 
-  // 3. 绘制
+  // 绘制
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
 
-  // 画花瓣
   Pts.forEach(p => {
     let a = p.o;
     let px = P.x + Math.cos(a) * currentPetalRadius;
@@ -74,7 +118,6 @@ function loop(now) {
     ctx.fill();
   });
 
-  // 画主角
   ctx.beginPath();
   ctx.arc(P.x, P.y, P.r, 0, 7);
   ctx.fillStyle = '#4dabf7';
