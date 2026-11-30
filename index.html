@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>花瓣挤出测试</title>
+<title>终极挤出效果</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -11,7 +11,6 @@ canvas { display: block; }
 #debugPanel { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 10px; font-size: 14px; z-index: 100; display: flex; flex-direction: column; gap: 8px; border: 1px solid rgba(255,255,255,0.3); }
 .debug-row { display: flex; justify-content: space-between; gap: 15px;}
 .debug-val { color: #4dabf7; cursor: pointer; font-weight: bold; text-decoration: underline; }
-.debug-val:active { color: #ff6b9d; }
 </style>
 </head>
 <body>
@@ -44,13 +43,14 @@ function initP(newCount, initialCd = 0) {
     let currentO = targetO;
     let oldCd = 0, oldAppear = 1;
     
-    // 完美继承旧花瓣的状态
+    // 完美继承旧花瓣状态（角度、冷却、显现度）
     if (oldPts && oldPts[i]) {
-      currentO = oldPts[i].o; 
+      currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
     
+    // 只有新加的最后一片才触发冷却
     let isNew = (i === newCount - 1) && initialCd > 0;
     Pts.push({ 
       o: currentO, 
@@ -58,7 +58,7 @@ function initP(newCount, initialCd = 0) {
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      pop: isNew ? 0 : 1 
+      pop: isNew ? 0 : 1 // 新花瓣从小变大的进度
     });
   }
 }
@@ -86,20 +86,21 @@ function loop(now) {
   petalAngle += 0.04 * dt;
 
   Pts.forEach(p => {
-    // 平滑挤出，让出空间
+    // 旧花瓣平滑移动到新位置
     p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
     
-    // 冷却逻辑：冷却期间透明，冷却完后启动弹出动画
+    // 冷却逻辑
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        p.pop = 1;
+        p.pop = 1; 
       }
     }
-    // 弹出动画：如果 pop 还没结束，就开始从中心往外滑
-    if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.08 * dt);
+    
+    // 新花瓣的原位变大
+    if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.04 * dt); 
   });
 
   if (Math.random() < 0.01) spawnDot();
@@ -112,7 +113,7 @@ function loop(now) {
       d.fading = true;
       if (petalCount < 10) { 
         petalCount++; 
-        initP(petalCount, 150); // 2.5 秒冷却
+        initP(petalCount, 150); // 2.5秒冷却
       }
     }
     
@@ -132,24 +133,27 @@ function loop(now) {
   });
 
   Pts.forEach(p => {
-    // 冷却时不显示
+    // 冷却时隐身
     if (p.cd > 0 || p.appear <= 0) return;
     
     let a = petalAngle + p.o;
-    let baseDist = currentPetalRadius;
-    let dist = baseDist;
+    let px = P.x + Math.cos(a) * currentPetalRadius;
+    let py = P.y + Math.sin(a) * currentPetalRadius;
     
-    // 弹出效果：新花瓣从主角圆心 P.r 的位置向轨道滑动
+    // 只有 pop > 0 的时候，也就是刚刚冷却完，新花瓣才会从很小变到很大
+    let currentSize = p.r;
     if (p.pop > 0) {
-      dist = P.r + (baseDist - P.r) * (1 - p.pop);
-      if (dist < P.r) dist = P.r;
+      currentSize = p.r * (1 - p.pop); 
     }
     
-    let px = P.x + Math.cos(a) * dist;
-    let py = P.y + Math.sin(a) * dist;
-    
+    // 如果太小就不画，避免出现一个极小极小的像素点
+    if (currentSize < 0.5) return;
+
     ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(px, py, p.r, 0, 7); ctx.fillStyle = '#ff6b9d'; ctx.fill();
+    ctx.beginPath(); 
+    ctx.arc(px, py, currentSize, 0, 7); 
+    ctx.fillStyle = '#ff6b9d'; 
+    ctx.fill();
   });
 
   ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
