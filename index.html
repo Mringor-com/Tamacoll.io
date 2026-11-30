@@ -3,237 +3,122 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>拾取逻辑终极修复测试</title>
+<title>拾取挤出逻辑修复</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
 canvas { display: block; }
-
 #debugPanel { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 10px; font-size: 14px; z-index: 100; display: flex; flex-direction: column; gap: 8px; border: 1px solid rgba(255,255,255,0.3); }
 .debug-row { display: flex; justify-content: space-between; gap: 15px;}
 .debug-val { color: #4dabf7; cursor: pointer; font-weight: bold; text-decoration: underline; }
 .debug-val:active { color: #ff6b9d; }
-
 #toggleRotBtn { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 20px; background: #4dabf7; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; z-index: 100; }
 #toggleRotBtn:active { background: #1c5a8a; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-
 <div id="debugPanel">
-  <div class="debug-row"><span>生成淡入时间:</span><span class="debug-val" id="valSpawnT">0.3</span></div>
-  <div class="debug-row"><span>缩小淡出时间:</span><span class="debug-val" id="valFadeT">0.3</span></div>
-  <div class="debug-row"><span>黄点寿命:</span><span class="debug-val" id="valLife">5.0</span></div>
+  <div class="debug-row"><span>生成淡入:</span><span class="debug-val" id="valSpawnT">0.3</span></div>
+  <div class="debug-row"><span>缩小淡出:</span><span class="debug-val" id="valFadeT">0.3</span></div>
+  <div class="debug-row"><span>寿命:</span><span class="debug-val" id="valLife">5.0</span></div>
   <div class="debug-row"><span>重置花瓣数:</span><span class="debug-val" id="valReset">3</span></div>
 </div>
-
 <button id="toggleRotBtn">停止旋转</button>
-
 <script>
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
-
-// 测试参数
-let paramSpawnT = 0.3;
-let paramFadeT = 0.3;
-let paramLife = 5.0;
-let paramReset = 3;
-
-document.getElementById('valSpawnT').onclick = () => {
-  let v = prompt("生成变大淡入时间(秒):", paramSpawnT);
-  if (v !== null && !isNaN(v)) { paramSpawnT = parseFloat(v); document.getElementById('valSpawnT').innerText = paramSpawnT; }
-};
-document.getElementById('valFadeT').onclick = () => {
-  let v = prompt("缩小淡出时间(秒):", paramFadeT);
-  if (v !== null && !isNaN(v)) { paramFadeT = parseFloat(v); document.getElementById('valFadeT').innerText = paramFadeT; }
-};
-document.getElementById('valLife').onclick = () => {
-  let v = prompt("黄点寿命(秒):", paramLife);
-  if (v !== null && !isNaN(v)) { paramLife = parseFloat(v); document.getElementById('valLife').innerText = paramLife; }
-};
-document.getElementById('valReset').onclick = () => {
-  let v = prompt("重置为多少片花瓣:", paramReset);
-  if (v !== null && !isNaN(v)) { paramReset = parseInt(v); document.getElementById('valReset').innerText = paramReset; }
-};
-
-// 主角
-const P = { x: W/2, y: H/2, r: 16, vx: 0, vy: 0 };
-let currentPetalRadius = 46;
-let currentPetalVel = 0; 
-let isRotating = true;
-let petalAngle = 0;
-let petalCount = 5;
-const maxPetalRadius = 90, minPetalRadius = 25;
-
-// 花瓣对象
+let paramSpawnT = 0.3, paramFadeT = 0.3, paramLife = 5.0, paramReset = 3;
+document.getElementById('valSpawnT').onclick = () => { let v = prompt("生成变大淡入时间(秒):", paramSpawnT); if (v !== null && !isNaN(v)) { paramSpawnT = parseFloat(v); document.getElementById('valSpawnT').innerText = paramSpawnT; } };
+document.getElementById('valFadeT').onclick = () => { let v = prompt("缩小淡出时间(秒):", paramFadeT); if (v !== null && !isNaN(v)) { paramFadeT = parseFloat(v); document.getElementById('valFadeT').innerText = paramFadeT; } };
+document.getElementById('valLife').onclick = () => { let v = prompt("寿命(秒):", paramLife); if (v !== null && !isNaN(v)) { paramLife = parseFloat(v); document.getElementById('valLife').innerText = paramLife; } };
+document.getElementById('valReset').onclick = () => { let v = prompt("重置花瓣数:", paramReset); if (v !== null && !isNaN(v)) { paramReset = parseInt(v); document.getElementById('valReset').innerText = paramReset; } };
+const P = { x: W/2, y: H/2, r: 16 };
+let currentPetalRadius = 46, currentPetalVel = 0, isRotating = true, petalAngle = 0, petalCount = 5;
 let Pts = [];
 function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
-  let newPts = [];
-  
+  Pts = [];
   for (let i = 0; i < newCount; i++) {
     let targetO = i * (Math.PI * 2 / newCount);
     let currentO = targetO;
     let oldCd = 0, oldAppear = 1;
-    
-    // 如果旧花瓣存在，继承角度和冷却状态
     if (oldPts && oldPts[i]) {
+      // 关键修复：保留原角度
       currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
-    
     let isNew = (i === newCount - 1) && initialCd > 0;
-    
-    newPts.push({ 
-      o: currentO, 
-      targetO: targetO,
-      cd: isNew ? initialCd : oldCd, 
-      r: 10, 
-      appear: isNew ? 0 : oldAppear, 
-      pop: isNew ? 0 : 1 
-    });
+    Pts.push({ o: currentO, targetO: targetO, cd: isNew ? initialCd : oldCd, r: 10, appear: isNew ? 0 : oldAppear, pop: isNew ? 0 : 1 });
   }
-  Pts = newPts;
 }
 initP(petalCount);
-
 const D = [];
-function spawnDot() {
-  D.push({ x: Math.random() * W, y: Math.random() * H, r: 10, age: 0, spawnT: 0, fading: false, fadeT: 0 });
-}
-
+function spawnDot() { D.push({ x: Math.random() * W, y: Math.random() * H, r: 10, age: 0, spawnT: 0, fading: false, fadeT: 0 }); }
 let touchStartX = 0, touchStartY = 0, isDragging = false;
 cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
-cvs.addEventListener('touchmove', e => {
-  if (!isDragging) return;
-  let dx = e.touches[0].clientX - touchStartX;
-  let dy = e.touches[0].clientY - touchStartY;
-  P.x += dx * 0.8; P.y += dy * 0.8;
-  touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY;
-  e.preventDefault();
-});
+cvs.addEventListener('touchmove', e => { if (!isDragging) return; P.x += (e.touches[0].clientX - touchStartX) * 0.8; P.y += (e.touches[0].clientY - touchStartY) * 0.8; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; e.preventDefault(); });
 cvs.addEventListener('touchend', () => isDragging = false);
-
-document.getElementById('toggleRotBtn').onclick = () => {
-  isRotating = !isRotating;
-  document.getElementById('toggleRotBtn').innerText = isRotating ? "停止旋转" : "继续旋转";
-};
-
+document.getElementById('toggleRotBtn').onclick = () => { isRotating = !isRotating; document.getElementById('toggleRotBtn').innerText = isRotating ? "停止旋转" : "继续旋转"; };
 let last = performance.now();
 function loop(now) {
   let dt = Math.min((now - last) / 16.67, 2);
   let dtSec = dt / 60;
   last = now;
-
   let force = (46 - currentPetalRadius) * 0.08; 
   currentPetalVel += force * dt;
   currentPetalVel *= Math.pow(0.75, dt); 
   currentPetalRadius += currentPetalVel * dt;
-
   if (isRotating) petalAngle += 0.04 * dt;
-  
   Pts.forEach(p => {
-    // 平滑转位，不会瞬间跳变
+    // 平滑靠拢目标角度
     p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
-    
-    // 冷却逻辑
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = Math.max(0, p.appear - 0.35 * dt);
       if (p.cd <= 0) p.pop = 1;
-    } else {
-      p.appear = Math.min(1, p.appear + 0.08 * dt);
-    }
+    } else { p.appear = Math.min(1, p.appear + 0.08 * dt); }
     if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.08 * dt);
   });
-
   if (Math.random() < 0.01) spawnDot();
-
   for (let i = D.length - 1; i >= 0; i--) {
     let d = D[i];
-    if (d.spawnT < paramSpawnT) {
-      d.spawnT += dtSec;
-      if (d.spawnT > paramSpawnT) d.spawnT = paramSpawnT;
-    }
-    
-    let dist = Math.hypot(P.x - d.x, P.y - d.y);
-    if (dist < P.r + d.r && !d.fading) {
+    if (d.spawnT < paramSpawnT) { d.spawnT += dtSec; if (d.spawnT > paramSpawnT) d.spawnT = paramSpawnT; }
+    if (Math.hypot(P.x - d.x, P.y - d.y) < P.r + d.r && !d.fading) {
       d.fading = true;
-      if (petalCount < 10) {
-        petalCount++;
-        initP(petalCount, 150); // 新花瓣进入2.5秒冷却
-      }
+      if (petalCount < 10) { petalCount++; initP(petalCount, 150); }
     }
-
-    if (!d.fading) {
-      d.age += dtSec;
-      if (d.age > paramLife) d.fading = true;
-    }
-
-    if (d.fading) {
-      d.fadeT += dtSec;
-      if (d.fadeT > paramFadeT) {
-        D.splice(i, 1);
-        continue;
-      }
-    }
+    if (!d.fading) { d.age += dtSec; if (d.age > paramLife) d.fading = true; }
+    if (d.fading) { d.fadeT += dtSec; if (d.fadeT > paramFadeT) { D.splice(i, 1); continue; } }
   }
-
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
-
   D.forEach(d => {
     let scale = 1, alpha = 1;
     if (d.spawnT < paramSpawnT) { let t = d.spawnT / paramSpawnT; scale = t; alpha = t; }
     if (d.fading) { let t = 1 - (d.fadeT / paramFadeT); scale *= t; alpha *= t; }
     ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.arc(d.x, d.y, d.r * scale, 0, 7);
-    ctx.fillStyle = '#ffd93d';
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.r * scale, 0, 7); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.globalAlpha = 1;
   });
-
   Pts.forEach(p => {
     if (p.cd > 0 && p.appear <= 0.01) return;
     let a = petalAngle + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
-    // 新花瓣弹出逻辑
-    if (p.pop > 0) {
-      dist = P.r + (baseDist - P.r) * (1 - p.pop);
-      if (dist < P.r) dist = P.r;
-    }
+    if (p.pop > 0) { dist = P.r + (baseDist - P.r) * (1 - p.pop); if (dist < P.r) dist = P.r; }
     let px = P.x + Math.cos(a) * dist;
     let py = P.y + Math.sin(a) * dist;
     let alpha = p.cd > 0 ? p.appear : 1;
     if (alpha <= 0.01) return;
     ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.arc(px, py, p.r, 0, 7);
-    ctx.fillStyle = '#ff6b9d';
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(px, py, p.r, 0, 7); ctx.fillStyle = '#ff6b9d'; ctx.fill(); ctx.globalAlpha = 1;
   });
-
-  ctx.beginPath();
-  ctx.arc(P.x, P.y, P.r, 0, 7);
-  ctx.fillStyle = '#4dabf7';
-  ctx.fill();
-
+  ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
   requestAnimationFrame(loop);
 }
-
-function shortestAngle(from, to) {
-  let d = to - from;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  return d;
-}
-
+function shortestAngle(from, to) { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
 requestAnimationFrame(loop);
 </script>
 </body>
