@@ -50,7 +50,7 @@ function loop(now) {
   
   let force = (targetRadius - currentPetalRadius) * 0.15; // 弹力系数
   currentPetalVel += force * dt;
-  currentPetalVel *= Math.pow(0.8, dt); // 阻尼摩擦（惯性大小）
+  currentPetalVel *= Math.pow(0.7, dt); // 阻尼摩擦（惯性大小）
   currentPetalRadius += currentPetalVel * dt;
 
   // 2. 主角移动
