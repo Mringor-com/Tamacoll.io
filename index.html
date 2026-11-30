@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>机制测试版</title>
+<title>拾取逻辑修复测试</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -71,21 +71,36 @@ const maxPetalRadius = 90, minPetalRadius = 25;
 
 // 花瓣对象
 let Pts = [];
-function initP(n, initialCd = 0) {
+function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
-  Pts = [];
-  for (let i = 0; i < n; i++) {
-    let targetO = i * (Math.PI * 2 / n);
+  let newPts = [];
+  
+  // 遍历新的花瓣总数
+  for (let i = 0; i < newCount; i++) {
+    let targetO = i * (Math.PI * 2 / newCount);
     let currentO = targetO;
     let oldCd = 0, oldAppear = 1;
+    
+    // 如果这个位置之前有花瓣，完美继承它的状态（角度、冷却、透明度）
     if (oldPts && oldPts[i]) {
       currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
-    let isNew = (i === n - 1) && initialCd > 0;
-    Pts.push({ o: currentO, targetO: targetO, cd: isNew ? initialCd : oldCd, r: 10, appear: isNew ? 0 : oldAppear, pop: isNew ? 0 : 1 });
+    
+    // 只有最后新加的那一片，才给予冷却时间
+    let isNew = (i === newCount - 1) && initialCd > 0;
+    
+    newPts.push({ 
+      o: currentO, 
+      targetO: targetO,
+      cd: isNew ? initialCd : oldCd, 
+      r: 10, 
+      appear: isNew ? 0 : oldAppear, 
+      pop: isNew ? 0 : 1 
+    });
   }
+  Pts = newPts;
 }
 initP(petalCount);
 
@@ -95,10 +110,10 @@ function spawnDot() {
   D.push({
     x: Math.random() * W, y: Math.random() * H,
     r: 10,
-    age: 0, // 寿命
-    spawnT: 0, // 生长淡入进度
-    fading: false, // 是否开始缩小淡出
-    fadeT: 0 // 缩小进度
+    age: 0, 
+    spawnT: 0, 
+    fading: false, 
+    fadeT: 0 
   });
 }
 
@@ -140,7 +155,10 @@ function loop(now) {
   // 2. 花瓣旋转与状态
   if (isRotating) petalAngle += 0.04 * dt;
   Pts.forEach(p => {
+    // 平滑挤开让位
     p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
+    
+    // 冷却逻辑
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = Math.max(0, p.appear - 0.35 * dt);
@@ -199,14 +217,12 @@ function loop(now) {
     let scale = 1;
     let alpha = 1;
     
-    // 生长变大
     if (d.spawnT < paramSpawnT) {
       let t = d.spawnT / paramSpawnT;
       scale = t;
       alpha = t;
     }
     
-    // 缩小淡出
     if (d.fading) {
       let t = 1 - (d.fadeT / paramFadeT);
       scale *= t;
