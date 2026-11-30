@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>拾取挤出逻辑修复</title>
+<title>拾取逻辑终极修复</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -45,12 +45,12 @@ function initP(newCount, initialCd = 0) {
     let currentO = targetO;
     let oldCd = 0, oldAppear = 1;
     if (oldPts && oldPts[i]) {
-      // 关键修复：保留原角度
       currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
     let isNew = (i === newCount - 1) && initialCd > 0;
+    // 核心修复：如果旧花瓣存在，直接把它的当前角度对齐，不要平滑过渡从中间滑出来
     Pts.push({ o: currentO, targetO: targetO, cd: isNew ? initialCd : oldCd, r: 10, appear: isNew ? 0 : oldAppear, pop: isNew ? 0 : 1 });
   }
 }
@@ -73,8 +73,6 @@ function loop(now) {
   currentPetalRadius += currentPetalVel * dt;
   if (isRotating) petalAngle += 0.04 * dt;
   Pts.forEach(p => {
-    // 平滑靠拢目标角度
-    p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = Math.max(0, p.appear - 0.35 * dt);
@@ -118,7 +116,6 @@ function loop(now) {
   ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
   requestAnimationFrame(loop);
 }
-function shortestAngle(from, to) { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
 requestAnimationFrame(loop);
 </script>
 </body>
