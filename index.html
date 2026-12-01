@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>全局物理引擎版</title>
+<title>完美登场版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -87,11 +87,7 @@ document.getElementById('valReset').onclick = () => {
     let num = Math.max(0, Math.min(10, parseInt(v)));
     document.getElementById('valReset').innerText = num;
     petalCount = num;
-    if (num === 0) {
-      Pts = [];
-    } else {
-      initP(petalCount, 0);
-    }
+    if (num === 0) { Pts = []; } else { initP(petalCount, 0); }
   }
 };
 
@@ -126,12 +122,10 @@ function initP(newCount, initialCd = 0) {
     Pts.push({ 
       o: currentO, 
       targetO: targetO,
-      vO: 0, // 新增：角速度（让位物理）
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      popPos: isNew ? 0 : 1, // 新增：弹出进度（0~1物理）
-      popVel: 0 // 新增：弹出速度
+      pop: isNew ? 0 : 1 // 注意这里：新花瓣 pop 从 0 开始，依靠 dtSec/paramPop 递增
     });
   }
 }
@@ -159,52 +153,31 @@ function loop(now) {
   if (isALong) targetRadius = maxPetalRadius;
   if (isBLong) targetRadius = minPetalRadius;
   
-  // 1. 半径伸缩物理
+  // 半径伸缩物理
   let force = (targetRadius - currentPetalRadius) * paramForce; 
   currentPetalVel += force * dt;
   currentPetalVel *= Math.pow(paramDamp, dt); 
   currentPetalRadius += currentPetalVel * dt;
 
-  // 2. 旋转速度物理
   if (isRotating) petalAngle += paramRotSpeed * dtSec;
 
-  // 3. 花瓣物理更新
   Pts.forEach(p => {
-    // 旧花瓣让位物理（带惯性滑动）
-    let diffO = shortestAngle(p.o, p.targetO);
-    if (Math.abs(diffO) > 0.01) {
-      let forceO = diffO * 0.15; // 使用原有的0.15作为角度的弹力
-      p.vO += forceO * dt;
-      p.vO *= Math.pow(0.75, dt); // 原有的0.75阻尼
-      p.o += p.vO * dt;
-    } else {
-      p.o = p.targetO;
-      p.vO = 0;
-    }
-
-    // 冷却与出场
+    // 旧花瓣平滑让位（恢复成最简单的差速插值，最稳不会乱）
+    p.o += shortestAngle(p.o, p.targetO) * paramShift * dt;
+    
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        p.popPos = 0;
-        p.popVel = 0; 
+        p.pop = 0; // 冷却结束，准备出场
       }
     }
-
-    // 新花瓣从中心弹出物理
-    if (p.popPos < 1) {
-      let popForce = (1 - p.popPos) * paramForce;
-      popForce *= 200; // 放大物理效果，保证能平滑滑出
-      p.popVel += popForce * dt;
-      p.popVel *= Math.pow(paramDamp, dt);
-      p.popPos += p.popVel * dt;
-      
-      if (p.popPos > 0.99 && Math.abs(p.popVel) < 0.1) {
-        p.popPos = 1;
-        p.popVel = 0;
-      }
+    
+    // 新花瓣出场（使用匀速时间累加，完美可见）
+    if (p.pop < 1) {
+      p.pop += dtSec / paramPop;
+      if (p.pop > 1) p.pop = 1;
     }
   });
 
@@ -256,9 +229,10 @@ function loop(now) {
     let dist = baseDist;
     let currentSize = p.r;
     
-    if (p.popPos < 1) {
-      dist = 0 + (baseDist - 0) * p.popPos;
-      currentSize = p.r * (0.1 + 0.9 * p.popPos); 
+    // 完美出场：从主角正中心（0）平滑滑向轨道（baseDist）
+    if (p.pop < 1) {
+      dist = 0 + (baseDist - 0) * p.pop;
+      currentSize = p.r * (0.1 + 0.9 * p.pop); 
     }
     
     let px = P.x + Math.cos(a) * dist;
