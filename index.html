@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极完美全参数版</title>
+<title>终极完美调参版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -24,13 +24,13 @@ canvas { display: block; }
 <div id="debugPanel">
   <div class="debug-row"><span>旋转速度:</span><span class="debug-val" id="valRotSpeed">2.50</span></div>
   <div class="debug-row"><span>冷却时间(秒):</span><span class="debug-val" id="valCd">2.50</span></div>
-  <div class="debug-row"><span>新花瓣弹出:</span><span class="debug-val" id="valPop">0.55</span></div>
-  <div class="debug-row"><span>旧花瓣让位:</span><span class="debug-val" id="valShift">0.15</span></div>
+  <div class="debug-row"><span>新花瓣弹出:</span><span class="debug-val" id="valPop">0.20</span></div>
+  <div class="debug-row"><span>旧花瓣让位:</span><span class="debug-val" id="valShift">0.10</span></div>
   <div class="debug-row"><span>黄点寿命(秒):</span><span class="debug-val" id="valLife">5.0</span></div>
-  <div class="debug-row"><span>黄点淡入(秒):</span><span class="debug-val" id="valInT">0.3</span></div>
-  <div class="debug-row"><span>黄点淡出(秒):</span><span class="debug-val" id="valOutT">0.3</span></div>
-  <div class="debug-row"><span>黄点变大(秒):</span><span class="debug-val" id="valUpT">0.3</span></div>
-  <div class="debug-row"><span>黄点缩小(秒):</span><span class="debug-val" id="valDownT">0.3</span></div>
+  <div class="debug-row"><span>黄点淡入(秒):</span><span class="debug-val" id="valInT">0.09</span></div>
+  <div class="debug-row"><span>黄点淡出(秒):</span><span class="debug-val" id="valOutT">0.09</span></div>
+  <div class="debug-row"><span>黄点变大(秒):</span><span class="debug-val" id="valUpT">0.09</span></div>
+  <div class="debug-row"><span>黄点缩小(秒):</span><span class="debug-val" id="valDownT">0.09</span></div>
   <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.08</span></div>
   <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.75</span></div>
 </div>
@@ -42,15 +42,16 @@ const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
+// 采用了你截图里调好的神仙参数
 let paramRotSpeed = 2.50;
 let paramCd = 2.50;
-let paramPop = 0.55;
-let paramShift = 0.15;
+let paramPop = 0.20;
+let paramShift = 0.10;
 let paramLife = 5.0;
-let paramInT = 0.3;
-let paramOutT = 0.3;
-let paramUpT = 0.3;
-let paramDownT = 0.3;
+let paramInT = 0.09;
+let paramOutT = 0.09;
+let paramUpT = 0.09;
+let paramDownT = 0.09;
 let paramForce = 0.08;
 let paramDamp = 0.75;
 let isRotating = true;
@@ -193,15 +194,18 @@ function loop(now) {
     let a = petalAngle + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
+    let currentSize = p.r;
     
+    // 结合了你那版完美的“平滑滑出”逻辑
     if (p.pop > 0) {
       dist = 0 + (baseDist - 0) * (1 - p.pop);
+      currentSize = p.r * (0.1 + 0.9 * (1 - p.pop)); 
     }
     
     let px = P.x + Math.cos(a) * dist;
     let py = P.y + Math.sin(a) * dist;
     ctx.beginPath(); 
-    ctx.arc(px, py, p.r, 0, 7); 
+    ctx.arc(px, py, currentSize, 0, 7); 
     ctx.fillStyle = '#ff6b9d'; 
     ctx.fill();
   });
