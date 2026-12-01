@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>花瓣全方位测试</title>
+<title>全方位调参测试</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
 canvas { display: block; }
 
-#debugPanel { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.8); padding: 10px; border-radius: 10px; font-size: 13px; z-index: 100; display: flex; flex-direction: column; gap: 6px; border: 1px solid rgba(255,255,255,0.3); }
-.debug-row { display: flex; justify-content: space-between; gap: 15px;}
+#debugPanel { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.85); padding: 10px; border-radius: 10px; font-size: 12px; z-index: 100; display: flex; flex-direction: column; gap: 5px; border: 1px solid rgba(255,255,255,0.3); width: 180px; }
+.debug-row { display: flex; justify-content: space-between; gap: 10px;}
 .debug-val { color: #4dabf7; cursor: pointer; font-weight: bold; text-decoration: underline; }
 .debug-val:active { color: #ff6b9d; }
 #toggleRotBtn { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 20px; background: #4dabf7; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; z-index: 100; }
@@ -23,9 +23,15 @@ canvas { display: block; }
 <div id="btnB" class="btn" style="position:fixed;bottom:30px;right:120px;width:70px;height:70px;border-radius:50%;border:2px solid #fff;display:flex;justify-content:center;align-items:center;font-size:28px;z-index:10;">B</div>
 
 <div id="debugPanel">
-  <div class="debug-row"><span>旋转速度:</span><span class="debug-val" id="valRotSpeed">0.04</span></div>
-  <div class="debug-row"><span>冷却时间(秒):</span><span class="debug-val" id="valCd">2.5</span></div>
-  <div class="debug-row"><span>黄点寿命(秒):</span><span class="debug-val" id="valLife">5.0</span></div>
+  <div class="debug-row"><span>旋速:</span><span class="debug-val" id="valRot">2.50</span></div>
+  <div class="debug-row"><span>新花瓣冷却:</span><span class="debug-val" id="valCd">2.50</span></div>
+  <div class="debug-row"><span>新花瓣弹出:</span><span class="debug-val" id="valPop">0.55</span></div>
+  <div class="debug-row"><span>旧花瓣让位:</span><span class="debug-val" id="valShift">0.15</span></div>
+  <div class="debug-row"><span>黄点寿命:</span><span class="debug-val" id="valLife">5.0</span></div>
+  <div class="debug-row"><span>黄点淡入:</span><span class="debug-val" id="valInT">0.3</span></div>
+  <div class="debug-row"><span>黄点淡出:</span><span class="debug-val" id="valOutT">0.3</span></div>
+  <div class="debug-row"><span>黄点变大:</span><span class="debug-val" id="valUpT">0.3</span></div>
+  <div class="debug-row"><span>黄点缩小:</span><span class="debug-val" id="valDownT">0.3</span></div>
   <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.08</span></div>
   <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.75</span></div>
 </div>
@@ -37,35 +43,41 @@ const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
-// 测试参数
-let paramLife = 5.0;
-let paramCdFrames = 150; // 2.5秒
-let paramForce = 0.08;
+// 所有参数（转换为秒或比例）
+let paramRot = 2.50; // 转速
+let paramCd = 2.50; // 冷却秒
+let paramPop = 0.55; // 弹出时间秒
+let paramShift = 0.15; // 让位速度系数(越大越快)
+let paramLife = 5.0; // 寿命
+let paramInT = 0.3; // 淡入时间
+let paramOutT = 0.3; // 淡出时间
+let paramUpT = 0.3; // 变大时间
+let paramDownT = 0.3; // 缩小时间
+let paramForce = 0.08; 
 let paramDamp = 0.75;
-let paramRotSpeed = 0.04;
 let isRotating = true;
 
-// 绑定调试面板
-document.getElementById('valRotSpeed').onclick = () => {
-  let v = prompt("旋转速度 (0.01~0.2):", paramRotSpeed);
-  if (v !== null && !isNaN(v)) { paramRotSpeed = parseFloat(v); document.getElementById('valRotSpeed').innerText = paramRotSpeed; }
+// 绑定面板点击修改
+const bind = (id, key, isInt = false) => {
+  document.getElementById(id).onclick = () => {
+    let v = prompt("输入新值:", window[key]);
+    if (v !== null && !isNaN(v)) {
+      window[key] = parseFloat(v);
+      document.getElementById(id).innerText = isInt ? Math.round(v) : parseFloat(v).toFixed(2);
+    }
+  };
 };
-document.getElementById('valLife').onclick = () => {
-  let v = prompt("黄点寿命(秒):", paramLife);
-  if (v !== null && !isNaN(v)) { paramLife = parseFloat(v); document.getElementById('valLife').innerText = paramLife; }
-};
-document.getElementById('valCd').onclick = () => {
-  let v = prompt("冷却时间(秒):", paramCdFrames/60);
-  if (v !== null && !isNaN(v)) { paramCdFrames = parseFloat(v) * 60; document.getElementById('valCd').innerText = parseFloat(v); }
-};
-document.getElementById('valForce').onclick = () => {
-  let v = prompt("花瓣弹力:", paramForce);
-  if (v !== null && !isNaN(v)) { paramForce = parseFloat(v); document.getElementById('valForce').innerText = paramForce; }
-};
-document.getElementById('valDamp').onclick = () => {
-  let v = prompt("花瓣阻尼:", paramDamp);
-  if (v !== null && !isNaN(v)) { paramDamp = parseFloat(v); document.getElementById('valDamp').innerText = paramDamp; }
-};
+bind('valRot', 'paramRot');
+bind('valCd', 'paramCd');
+bind('valPop', 'paramPop');
+bind('valShift', 'paramShift');
+bind('valLife', 'paramLife');
+bind('valInT', 'paramInT');
+bind('valOutT', 'paramOutT');
+bind('valUpT', 'paramUpT');
+bind('valDownT', 'paramDownT');
+bind('valForce', 'paramForce');
+bind('valDamp', 'paramDamp');
 
 document.getElementById('toggleRotBtn').onclick = () => {
   isRotating = !isRotating;
@@ -78,6 +90,7 @@ let isALong = false, isBLong = false;
 const maxPetalRadius = 90, minPetalRadius = 25;
 
 let Pts = [];
+// 初始化时不需要冷却，全部就绪
 function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
   Pts = [];
@@ -105,17 +118,15 @@ function initP(newCount, initialCd = 0) {
 }
 initP(petalCount);
 
-// 黄点
 const D = [];
+// 黄点生成
 function spawnDot() { D.push({ x: Math.random() * W, y: Math.random() * H, r: 10, age: 0, spawnT: 0, fading: false, fadeT: 0 }); }
 
-// 触摸移动
 let touchStartX = 0, touchStartY = 0, isDragging = false;
 cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
 cvs.addEventListener('touchmove', e => { if (!isDragging) return; P.x += (e.touches[0].clientX - touchStartX) * 0.8; P.y += (e.touches[0].clientY - touchStartY) * 0.8; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; e.preventDefault(); });
 cvs.addEventListener('touchend', () => isDragging = false);
 
-// A/B 按键
 document.getElementById('btnA').addEventListener('touchstart', e => { e.preventDefault(); isALong = true; });
 document.getElementById('btnA').addEventListener('touchend', e => { e.preventDefault(); isALong = false; });
 document.getElementById('btnB').addEventListener('touchstart', e => { e.preventDefault(); isBLong = true; });
@@ -127,7 +138,7 @@ function loop(now) {
   let dtSec = dt / 60;
   last = now;
 
-  // 1. 花瓣 A/B 伸缩物理
+  // 花瓣 A/B 伸缩物理
   let targetRadius = 46;
   if (isALong) targetRadius = maxPetalRadius;
   if (isBLong) targetRadius = minPetalRadius;
@@ -137,15 +148,17 @@ function loop(now) {
   currentPetalVel *= Math.pow(paramDamp, dt); 
   currentPetalRadius += currentPetalVel * dt;
 
-  // 2. 旋转
-  if (isRotating) petalAngle += paramRotSpeed * dt;
+  // 旋转
+  if (isRotating) petalAngle += paramRot * dtSec;
 
-  // 3. 花瓣状态
+  // 花瓣逻辑更新
   Pts.forEach(p => {
-    p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
+    // 旧花瓣让位：系数越大越快
+    p.o += shortestAngle(p.o, p.targetO) * paramShift * dt;
     
+    // 冷却逻辑
     if (p.cd > 0) {
-      p.cd -= dt;
+      p.cd -= dtSec;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
@@ -153,43 +166,60 @@ function loop(now) {
       }
     }
     
-    if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.03 * dt); 
+    // 新花瓣弹出：进度条从 1 变 0
+    if (p.pop > 0) p.pop = Math.max(0, p.pop - (dtSec / paramPop)); 
   });
 
-  // 4. 黄点生成
   if (Math.random() < 0.01) spawnDot();
 
   for (let i = D.length - 1; i >= 0; i--) {
     let d = D[i];
     
-    // 黄点出现动画
-    if (d.spawnT < 0.3) { d.spawnT += dtSec; if (d.spawnT > 0.3) d.spawnT = 0.3; }
+    // 变大淡入
+    if (d.spawnT < paramInT || d.spawnT < paramUpT) {
+      d.spawnT += dtSec; 
+    }
 
     // 拾取判定
     if (Math.hypot(P.x - d.x, P.y - d.y) < P.r + d.r && !d.fading) {
       d.fading = true;
       if (petalCount < 10) { 
         petalCount++; 
-        initP(petalCount, paramCdFrames); 
+        initP(petalCount, paramCd * 60); 
       }
     }
     
-    // 寿命判定
+    // 寿命
     if (!d.fading) { d.age += dtSec; if (d.age > paramLife) d.fading = true; }
     
-    // 黄点消失动画
-    if (d.fading) { d.fadeT += dtSec; if (d.fadeT > 0.3) { D.splice(i, 1); continue; } }
+    // 缩小淡出
+    if (d.fading) { 
+      d.fadeT += dtSec; 
+      if (d.fadeT > paramOutT || d.fadeT > paramDownT) { D.splice(i, 1); continue; } 
+    }
   }
 
-  // 5. 渲染
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
 
   // 画黄点
   D.forEach(d => {
     let scale = 1, alpha = 1;
-    if (d.spawnT < 0.3) { let t = d.spawnT / 0.3; scale = t; alpha = t; }
-    if (d.fading) { let t = 1 - (d.fadeT / 0.3); scale *= t; alpha *= t; }
+    
+    // 淡入
+    if (d.spawnT < paramInT) { alpha = d.spawnT / paramInT; }
+    // 变大
+    if (d.spawnT < paramUpT) { scale = d.spawnT / paramUpT; }
+    
+    // 缩小/淡出
+    if (d.fading) { 
+      let outT = Math.max(d.fadeT / paramOutT, d.fadeT / paramDownT);
+      alpha = 1 - (d.fadeT / paramOutT);
+      scale = 1 - (d.fadeT / paramDownT);
+      if (alpha < 0) alpha = 0;
+      if (scale < 0) scale = 0;
+    }
+
     ctx.globalAlpha = alpha;
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r * scale, 0, 7); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.globalAlpha = 1;
   });
@@ -204,8 +234,9 @@ function loop(now) {
     let currentSize = p.r;
     
     if (p.pop > 0) {
-      dist = 0 + (baseDist - 0) * (1 - p.pop);
-      currentSize = p.r * (0.1 + 0.9 * (1 - p.pop)); 
+      let t = 1 - p.pop; // t从0到1
+      dist = 0 + (baseDist - 0) * t;
+      currentSize = p.r * (0.1 + 0.9 * t); 
     }
     
     let px = P.x + Math.cos(a) * dist;
