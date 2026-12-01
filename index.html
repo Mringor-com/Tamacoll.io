@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>极致顺滑版 (惯性物理集成)</title>
+<title>全局物理引擎版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -123,15 +123,15 @@ function initP(newCount, initialCd = 0) {
     
     let isNew = (i === newCount - 1) && initialCd > 0;
     
-    // 新增花瓣专属物理变量：popPos (当前位置), popVel (当前速度)
     Pts.push({ 
       o: currentO, 
       targetO: targetO,
+      vO: 0, // 新增：角速度（让位物理）
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      popPos: isNew ? 0 : 1, 
-      popVel: 0
+      popPos: isNew ? 0 : 1, // 新增：弹出进度（0~1物理）
+      popVel: 0 // 新增：弹出速度
     });
   }
 }
@@ -155,45 +155,52 @@ function loop(now) {
   let dtSec = dt / 60;
   last = now;
 
-  // 主角 / 伸缩
   let targetRadius = 46;
   if (isALong) targetRadius = maxPetalRadius;
   if (isBLong) targetRadius = minPetalRadius;
   
+  // 1. 半径伸缩物理
   let force = (targetRadius - currentPetalRadius) * paramForce; 
   currentPetalVel += force * dt;
   currentPetalVel *= Math.pow(paramDamp, dt); 
   currentPetalRadius += currentPetalVel * dt;
 
+  // 2. 旋转速度物理
   if (isRotating) petalAngle += paramRotSpeed * dtSec;
 
-  // 花瓣更新
+  // 3. 花瓣物理更新
   Pts.forEach(p => {
-    p.o += shortestAngle(p.o, p.targetO) * paramShift * dt;
-    
-    // 冷却结束
+    // 旧花瓣让位物理（带惯性滑动）
+    let diffO = shortestAngle(p.o, p.targetO);
+    if (Math.abs(diffO) > 0.01) {
+      let forceO = diffO * 0.15; // 使用原有的0.15作为角度的弹力
+      p.vO += forceO * dt;
+      p.vO *= Math.pow(0.75, dt); // 原有的0.75阻尼
+      p.o += p.vO * dt;
+    } else {
+      p.o = p.targetO;
+      p.vO = 0;
+    }
+
+    // 冷却与出场
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        // 冷却完毕，赋予初始速度，准备弹出
         p.popPos = 0;
-        p.popVel = 0;
+        p.popVel = 0; 
       }
     }
-    
-    // 核心修改：新花瓣使用物理弹簧（和 A/B 键一致的弹力/阻尼）滑出
+
+    // 新花瓣从中心弹出物理
     if (p.popPos < 1) {
-      // 目标位置是 1
       let popForce = (1 - p.popPos) * paramForce;
-      // 因为我们的 paramForce 是给几十像素用的，对于 0~1 的进度条，稍微乘个系数放大物理效果
-      popForce *= 200; 
+      popForce *= 200; // 放大物理效果，保证能平滑滑出
       p.popVel += popForce * dt;
       p.popVel *= Math.pow(paramDamp, dt);
       p.popPos += p.popVel * dt;
       
-      // 防止无限回弹
       if (p.popPos > 0.99 && Math.abs(p.popVel) < 0.1) {
         p.popPos = 1;
         p.popVel = 0;
@@ -249,7 +256,6 @@ function loop(now) {
     let dist = baseDist;
     let currentSize = p.r;
     
-    // 根据物理进度 popPos (0 到 1) 计算位置和大小
     if (p.popPos < 1) {
       dist = 0 + (baseDist - 0) * p.popPos;
       currentSize = p.r * (0.1 + 0.9 * p.popPos); 
@@ -263,7 +269,6 @@ function loop(now) {
     ctx.fill();
   });
 
-  // 画主角
   ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
   requestAnimationFrame(loop);
 }
