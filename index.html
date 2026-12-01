@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>全方位调参测试 (最终完美版)</title>
+<title>绝对能显示版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -42,11 +42,10 @@ const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
-// 测试参数
 let paramRotSpeed = 2.50;
-let paramCd = 2.50; 
-let paramPop = 0.55; 
-let paramShift = 0.15; 
+let paramCd = 2.50;
+let paramPop = 0.55;
+let paramShift = 0.15;
 let paramLife = 5.0;
 let paramInT = 0.3;
 let paramOutT = 0.3;
@@ -66,17 +65,10 @@ const bind = (id, key) => {
     }
   };
 };
-bind('valRotSpeed', 'paramRotSpeed');
-bind('valCd', 'paramCd');
-bind('valPop', 'paramPop');
-bind('valShift', 'paramShift');
-bind('valLife', 'paramLife');
-bind('valInT', 'paramInT');
-bind('valOutT', 'paramOutT');
-bind('valUpT', 'paramUpT');
-bind('valDownT', 'paramDownT');
-bind('valForce', 'paramForce');
-bind('valDamp', 'paramDamp');
+bind('valRotSpeed', 'paramRotSpeed'); bind('valCd', 'paramCd'); bind('valPop', 'paramPop');
+bind('valShift', 'paramShift'); bind('valLife', 'paramLife'); bind('valInT', 'paramInT');
+bind('valOutT', 'paramOutT'); bind('valUpT', 'paramUpT'); bind('valDownT', 'paramDownT');
+bind('valForce', 'paramForce'); bind('valDamp', 'paramDamp');
 
 document.getElementById('toggleRotBtn').onclick = () => {
   isRotating = !isRotating;
@@ -110,7 +102,7 @@ function initP(newCount, initialCd = 0) {
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      pop: 0 // 初始化时给0，靠冷却结束时赋1，这就对了！
+      pop: 0 
     });
   }
 }
@@ -154,13 +146,11 @@ function loop(now) {
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        p.pop = 1; // 这里触发新花瓣的出场
+        p.pop = 1; 
       }
     }
     
-    if (p.pop > 0) {
-      p.pop = Math.max(0, p.pop - dtSec / paramPop); 
-    }
+    if (p.pop > 0) p.pop = Math.max(0, p.pop - dtSec / paramPop); 
   });
 
   if (Math.random() < 0.01) spawnDot();
@@ -206,19 +196,16 @@ function loop(now) {
     let a = petalAngle + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
-    let currentSize = p.r;
     
-    // 从中心钻出
+    // 还是用你代码里那套完美的从中间平滑滑出的逻辑
     if (p.pop > 0) {
-      let t = 1 - p.pop; 
-      dist = 0 + (baseDist - 0) * t;
-      currentSize = p.r * (0.1 + 0.9 * t); 
+      dist = 0 + (baseDist - 0) * (1 - p.pop);
     }
     
     let px = P.x + Math.cos(a) * dist;
     let py = P.y + Math.sin(a) * dist;
     ctx.beginPath(); 
-    ctx.arc(px, py, currentSize, 0, 7); 
+    ctx.arc(px, py, p.r, 0, 7); 
     ctx.fillStyle = '#ff6b9d'; 
     ctx.fill();
   });
