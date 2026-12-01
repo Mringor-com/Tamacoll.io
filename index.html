@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>全方位调参测试</title>
+<title>全方位调参测试(最终修复)</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -13,8 +13,7 @@ canvas { display: block; }
 .debug-row { display: flex; justify-content: space-between; gap: 10px;}
 .debug-val { color: #4dabf7; cursor: pointer; font-weight: bold; text-decoration: underline; }
 .debug-val:active { color: #ff6b9d; }
-#toggleRotBtn { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 20px; background: #4dabf7; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; z-index: 100; }
-#toggleRotBtn:active { background: #1c5a8a; }
+#toggleRotBtn { position: fixed; top: 10px; right: 10px; padding: 10px 20px; background: #4dabf7; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; z-index: 100; }
 </style>
 </head>
 <body>
@@ -94,7 +93,16 @@ function initP(newCount, initialCd = 0) {
       oldAppear = oldPts[i].appear;
     }
     let isNew = (i === newCount - 1) && initialCd > 0;
-    Pts.push({ o: currentO, targetO: targetO, cd: isNew ? initialCd : oldCd, r: 10, appear: isNew ? 0 : oldAppear, pop: 0 });
+    
+    // 核心修复：旧花瓣 pop=0；如果是新花瓣，初始 pop 必须是 1（代表还没长大）
+    Pts.push({ 
+      o: currentO, 
+      targetO: targetO, 
+      cd: isNew ? initialCd : oldCd, 
+      r: 10, 
+      appear: isNew ? 0 : oldAppear, 
+      pop: isNew ? 1 : 0 
+    });
   }
 }
 initP(petalCount);
@@ -137,12 +145,12 @@ function loop(now) {
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        p.pop = 1; 
+        // 冷却结束时，pop 已经是 1 了，不要重置它
       }
     }
     
+    // 新花瓣弹出动画（pop 从 1 变到 0）
     if (p.pop > 0) {
-      // 修复：把时间换算对，保证能平滑看到新花瓣弹出来
       p.pop = Math.max(0, p.pop - dtSec / paramPop); 
     }
   });
@@ -184,16 +192,19 @@ function loop(now) {
 
   Pts.forEach(p => {
     if (p.cd > 0 || p.appear <= 0) return;
+    
     let a = petalAngle + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
     let currentSize = p.r;
     
+    // 如果 pop > 0，说明这是刚出来的新花瓣，从中间往轨道滑
     if (p.pop > 0) {
       let t = 1 - p.pop; 
       dist = 0 + (baseDist - 0) * t;
       currentSize = p.r * (0.1 + 0.9 * t); 
     }
+    
     let px = P.x + Math.cos(a) * dist;
     let py = P.y + Math.sin(a) * dist;
     ctx.beginPath(); ctx.arc(px, py, currentSize, 0, 7); ctx.fillStyle = '#ff6b9d'; ctx.fill();
