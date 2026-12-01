@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极花瓣测试</title>
+<title>终极完美花瓣版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -90,7 +90,7 @@ function initP(newCount, initialCd = 0) {
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      pop: 0 // 所有人都保持 pop=0，旧花瓣绝不变化
+      pop: 0 
     });
   }
 }
@@ -110,7 +110,6 @@ function loop(now) {
   let dtSec = dt / 60;
   last = now;
 
-  // 丝滑弹性
   let force = (46 - currentPetalRadius) * paramForce; 
   currentPetalVel += force * dt;
   currentPetalVel *= Math.pow(paramDamp, dt); 
@@ -119,20 +118,17 @@ function loop(now) {
   if (isRotating) petalAngle += 0.04 * dt;
 
   Pts.forEach(p => {
-    // 1. 旧花瓣平滑让位
     p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
     
-    // 2. 冷却与出场逻辑
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        p.pop = 1; // 冷却完成，启动从中心滑出的动画
+        p.pop = 1; 
       }
     }
     
-    // 3. 滑出动画参数（从 1 降到 0）
     if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.03 * dt); 
   });
 
@@ -166,16 +162,15 @@ function loop(now) {
     
     let a = petalAngle + p.o;
     
-    // 关键修改：选 B（从主角中心滑向轨道空位）
     let baseDist = currentPetalRadius;
     let dist = baseDist;
     let currentSize = p.r;
     
     if (p.pop > 0) {
-      // 从主角边缘 P.r 开始，平滑滑到 baseDist 轨道
-      dist = P.r + (baseDist - P.r) * (1 - p.pop);
-      // 顺便从 0.5 倍大小长到正常大小
-      currentSize = p.r * (0.5 + 0.5 * (1 - p.pop)); 
+      // 完美修改：从 0（正中心）开始，滑向轨道
+      dist = 0 + (baseDist - 0) * (1 - p.pop);
+      // 同时从极小长到正常大小
+      currentSize = p.r * (0.1 + 0.9 * (1 - p.pop)); 
     }
     
     let px = P.x + Math.cos(a) * dist;
