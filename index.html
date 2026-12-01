@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>测试第一步：旧花瓣不动</title>
+<title>测试：旧花瓣绝不变大</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -34,20 +34,17 @@ const P = { x: W/2, y: H/2, r: 16 };
 let currentPetalRadius = 46, currentPetalVel = 0, petalAngle = 0, petalCount = 5;
 let Pts = [];
 
-// 重点：重写 initP
 function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
   Pts = [];
   for (let i = 0; i < newCount; i++) {
     let targetO = i * (Math.PI * 2 / newCount);
-    
-    // 关键点 1：旧花瓣的当前角度 o，直接继承旧的，绝对不重置
     let currentO = targetO;
-    let oldCd = 0;
-    let oldAppear = 1;
+    let oldCd = 0, oldAppear = 1;
     
+    // 继承旧花瓣状态
     if (oldPts && oldPts[i]) {
-      currentO = oldPts[i].o; 
+      currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
@@ -60,7 +57,8 @@ function initP(newCount, initialCd = 0) {
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      pop: isNew ? 0 : 1 
+      // 旧花瓣直接锁定 pop 为 0，代表已长成，不参与放大动画
+      pop: 0
     });
   }
 }
@@ -88,19 +86,18 @@ function loop(now) {
   petalAngle += 0.04 * dt;
 
   Pts.forEach(p => {
-    // 平滑挤开：让旧花瓣慢慢转过去
     p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
     
+    // 新花瓣的冷却逻辑
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        p.pop = 1;
+        p.pop = 1; // 只有刚冷却完的新花瓣，才会触发 pop = 1 的放大
       }
     }
     
-    // 新花瓣从 0 放大（第二步再细调，现在只是先让它出现）
     if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.04 * dt); 
   });
 
@@ -110,12 +107,11 @@ function loop(now) {
     let d = D[i];
     if (d.spawnT < paramSpawnT) { d.spawnT += dtSec; if (d.spawnT > paramSpawnT) d.spawnT = paramSpawnT; }
     
-    // 拾取瞬间
     if (Math.hypot(P.x - d.x, P.y - d.y) < P.r + d.r && !d.fading) {
       d.fading = true;
       if (petalCount < 10) { 
         petalCount++; 
-        initP(petalCount, 150); // 2.5秒冷却
+        initP(petalCount, 150); 
       }
     }
     
@@ -141,9 +137,10 @@ function loop(now) {
     let px = P.x + Math.cos(a) * currentPetalRadius;
     let py = P.y + Math.sin(a) * currentPetalRadius;
     
+    // 如果 pop > 0，表示它正在变大，否则就是正常大小
     let currentSize = p.r;
     if (p.pop > 0) currentSize = p.r * (1 - p.pop); 
-    if (currentSize < 0.5) return;
+    if (currentSize < 0.1) return; // 如果太小直接不画
 
     ctx.beginPath(); 
     ctx.arc(px, py, currentSize, 0, 7); 
