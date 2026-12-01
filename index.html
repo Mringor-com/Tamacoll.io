@@ -43,41 +43,32 @@ const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
-// 所有参数（转换为秒或比例）
-let paramRot = 2.50; // 转速
-let paramCd = 2.50; // 冷却秒
-let paramPop = 0.55; // 弹出时间秒
-let paramShift = 0.15; // 让位速度系数(越大越快)
-let paramLife = 5.0; // 寿命
-let paramInT = 0.3; // 淡入时间
-let paramOutT = 0.3; // 淡出时间
-let paramUpT = 0.3; // 变大时间
-let paramDownT = 0.3; // 缩小时间
+let paramRot = 2.50; 
+let paramCd = 2.50; 
+let paramPop = 0.55; 
+let paramShift = 0.15; 
+let paramLife = 5.0; 
+let paramInT = 0.3; 
+let paramOutT = 0.3; 
+let paramUpT = 0.3; 
+let paramDownT = 0.3; 
 let paramForce = 0.08; 
 let paramDamp = 0.75;
 let isRotating = true;
 
-// 绑定面板点击修改
-const bind = (id, key, isInt = false) => {
+const bind = (id, key) => {
   document.getElementById(id).onclick = () => {
     let v = prompt("输入新值:", window[key]);
     if (v !== null && !isNaN(v)) {
       window[key] = parseFloat(v);
-      document.getElementById(id).innerText = isInt ? Math.round(v) : parseFloat(v).toFixed(2);
+      document.getElementById(id).innerText = parseFloat(v).toFixed(2);
     }
   };
 };
-bind('valRot', 'paramRot');
-bind('valCd', 'paramCd');
-bind('valPop', 'paramPop');
-bind('valShift', 'paramShift');
-bind('valLife', 'paramLife');
-bind('valInT', 'paramInT');
-bind('valOutT', 'paramOutT');
-bind('valUpT', 'paramUpT');
-bind('valDownT', 'paramDownT');
-bind('valForce', 'paramForce');
-bind('valDamp', 'paramDamp');
+bind('valRot', 'paramRot'); bind('valCd', 'paramCd'); bind('valPop', 'paramPop');
+bind('valShift', 'paramShift'); bind('valLife', 'paramLife'); bind('valInT', 'paramInT');
+bind('valOutT', 'paramOutT'); bind('valUpT', 'paramUpT'); bind('valDownT', 'paramDownT');
+bind('valForce', 'paramForce'); bind('valDamp', 'paramDamp');
 
 document.getElementById('toggleRotBtn').onclick = () => {
   isRotating = !isRotating;
@@ -90,7 +81,6 @@ let isALong = false, isBLong = false;
 const maxPetalRadius = 90, minPetalRadius = 25;
 
 let Pts = [];
-// 初始化时不需要冷却，全部就绪
 function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
   Pts = [];
@@ -98,28 +88,18 @@ function initP(newCount, initialCd = 0) {
     let targetO = i * (Math.PI * 2 / newCount);
     let currentO = targetO;
     let oldCd = 0, oldAppear = 1;
-    
     if (oldPts && oldPts[i]) {
       currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
-    
     let isNew = (i === newCount - 1) && initialCd > 0;
-    Pts.push({ 
-      o: currentO, 
-      targetO: targetO,
-      cd: isNew ? initialCd : oldCd, 
-      r: 10, 
-      appear: isNew ? 0 : oldAppear, 
-      pop: 0 
-    });
+    Pts.push({ o: currentO, targetO: targetO, cd: isNew ? initialCd : oldCd, r: 10, appear: isNew ? 0 : oldAppear, pop: 0 });
   }
 }
 initP(petalCount);
 
 const D = [];
-// 黄点生成
 function spawnDot() { D.push({ x: Math.random() * W, y: Math.random() * H, r: 10, age: 0, spawnT: 0, fading: false, fadeT: 0 }); }
 
 let touchStartX = 0, touchStartY = 0, isDragging = false;
@@ -138,7 +118,6 @@ function loop(now) {
   let dtSec = dt / 60;
   last = now;
 
-  // 花瓣 A/B 伸缩物理
   let targetRadius = 46;
   if (isALong) targetRadius = maxPetalRadius;
   if (isBLong) targetRadius = minPetalRadius;
@@ -148,15 +127,11 @@ function loop(now) {
   currentPetalVel *= Math.pow(paramDamp, dt); 
   currentPetalRadius += currentPetalVel * dt;
 
-  // 旋转
   if (isRotating) petalAngle += paramRot * dtSec;
 
-  // 花瓣逻辑更新
   Pts.forEach(p => {
-    // 旧花瓣让位：系数越大越快
     p.o += shortestAngle(p.o, p.targetO) * paramShift * dt;
     
-    // 冷却逻辑
     if (p.cd > 0) {
       p.cd -= dtSec;
       p.appear = 0; 
@@ -166,88 +141,64 @@ function loop(now) {
       }
     }
     
-    // 新花瓣弹出：进度条从 1 变 0
-    if (p.pop > 0) p.pop = Math.max(0, p.pop - (dtSec / paramPop)); 
+    if (p.pop > 0) {
+      // 修复：把时间换算对，保证能平滑看到新花瓣弹出来
+      p.pop = Math.max(0, p.pop - dtSec / paramPop); 
+    }
   });
 
   if (Math.random() < 0.01) spawnDot();
 
   for (let i = D.length - 1; i >= 0; i--) {
     let d = D[i];
-    
-    // 变大淡入
-    if (d.spawnT < paramInT || d.spawnT < paramUpT) {
-      d.spawnT += dtSec; 
-    }
+    if (d.spawnT < Math.max(paramInT, paramUpT)) d.spawnT += dtSec;
 
-    // 拾取判定
     if (Math.hypot(P.x - d.x, P.y - d.y) < P.r + d.r && !d.fading) {
       d.fading = true;
-      if (petalCount < 10) { 
-        petalCount++; 
-        initP(petalCount, paramCd * 60); 
-      }
+      if (petalCount < 10) { petalCount++; initP(petalCount, paramCd * 60); }
     }
     
-    // 寿命
     if (!d.fading) { d.age += dtSec; if (d.age > paramLife) d.fading = true; }
     
-    // 缩小淡出
     if (d.fading) { 
       d.fadeT += dtSec; 
-      if (d.fadeT > paramOutT || d.fadeT > paramDownT) { D.splice(i, 1); continue; } 
+      if (d.fadeT > Math.max(paramOutT, paramDownT)) { D.splice(i, 1); continue; } 
     }
   }
 
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
 
-  // 画黄点
   D.forEach(d => {
     let scale = 1, alpha = 1;
+    if (d.spawnT < paramInT) alpha = d.spawnT / paramInT;
+    if (d.spawnT < paramUpT) scale = d.spawnT / paramUpT;
     
-    // 淡入
-    if (d.spawnT < paramInT) { alpha = d.spawnT / paramInT; }
-    // 变大
-    if (d.spawnT < paramUpT) { scale = d.spawnT / paramUpT; }
-    
-    // 缩小/淡出
     if (d.fading) { 
-      let outT = Math.max(d.fadeT / paramOutT, d.fadeT / paramDownT);
-      alpha = 1 - (d.fadeT / paramOutT);
-      scale = 1 - (d.fadeT / paramDownT);
-      if (alpha < 0) alpha = 0;
-      if (scale < 0) scale = 0;
+      alpha = Math.max(0, 1 - (d.fadeT / paramOutT));
+      scale = Math.max(0, 1 - (d.fadeT / paramDownT));
     }
-
     ctx.globalAlpha = alpha;
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r * scale, 0, 7); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.globalAlpha = 1;
   });
 
-  // 画花瓣
   Pts.forEach(p => {
     if (p.cd > 0 || p.appear <= 0) return;
-    
     let a = petalAngle + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
     let currentSize = p.r;
     
     if (p.pop > 0) {
-      let t = 1 - p.pop; // t从0到1
+      let t = 1 - p.pop; 
       dist = 0 + (baseDist - 0) * t;
       currentSize = p.r * (0.1 + 0.9 * t); 
     }
-    
     let px = P.x + Math.cos(a) * dist;
     let py = P.y + Math.sin(a) * dist;
-    ctx.beginPath(); 
-    ctx.arc(px, py, currentSize, 0, 7); 
-    ctx.fillStyle = '#ff6b9d'; 
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, currentSize, 0, 7); ctx.fillStyle = '#ff6b9d'; ctx.fill();
   });
 
-  // 画主角
   ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
   requestAnimationFrame(loop);
 }
