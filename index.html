@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>绝对能显示版</title>
+<title>终极完美全参数版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -55,7 +55,6 @@ let paramForce = 0.08;
 let paramDamp = 0.75;
 let isRotating = true;
 
-// 绑定调试面板
 const bind = (id, key) => {
   document.getElementById(id).onclick = () => {
     let v = prompt("输入新值:", window[key]);
@@ -175,7 +174,6 @@ function loop(now) {
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
 
-  // 画黄点
   D.forEach(d => {
     let scale = 1, alpha = 1;
     if (d.spawnT < paramInT) alpha = d.spawnT / paramInT;
@@ -189,7 +187,6 @@ function loop(now) {
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r * scale, 0, 7); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.globalAlpha = 1;
   });
 
-  // 画花瓣
   Pts.forEach(p => {
     if (p.cd > 0 || p.appear <= 0) return;
     
@@ -197,7 +194,6 @@ function loop(now) {
     let baseDist = currentPetalRadius;
     let dist = baseDist;
     
-    // 还是用你代码里那套完美的从中间平滑滑出的逻辑
     if (p.pop > 0) {
       dist = 0 + (baseDist - 0) * (1 - p.pop);
     }
