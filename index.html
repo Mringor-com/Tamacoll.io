@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>全方位调参测试(最终修复)</title>
+<title>全方位调参测试 (最终完美版)</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
 canvas { display: block; }
 
-#debugPanel { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.85); padding: 10px; border-radius: 10px; font-size: 12px; z-index: 100; display: flex; flex-direction: column; gap: 5px; border: 1px solid rgba(255,255,255,0.3); width: 180px; }
-.debug-row { display: flex; justify-content: space-between; gap: 10px;}
+#debugPanel { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.8); padding: 10px; border-radius: 10px; font-size: 13px; z-index: 100; display: flex; flex-direction: column; gap: 6px; border: 1px solid rgba(255,255,255,0.3); }
+.debug-row { display: flex; justify-content: space-between; gap: 15px;}
 .debug-val { color: #4dabf7; cursor: pointer; font-weight: bold; text-decoration: underline; }
 .debug-val:active { color: #ff6b9d; }
-#toggleRotBtn { position: fixed; top: 10px; right: 10px; padding: 10px 20px; background: #4dabf7; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; z-index: 100; }
+#toggleRotBtn { position: fixed; top: 10px; right: 10px; padding: 10px 15px; background: #4dabf7; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; z-index: 100; }
 </style>
 </head>
 <body>
@@ -22,15 +22,15 @@ canvas { display: block; }
 <div id="btnB" class="btn" style="position:fixed;bottom:30px;right:120px;width:70px;height:70px;border-radius:50%;border:2px solid #fff;display:flex;justify-content:center;align-items:center;font-size:28px;z-index:10;">B</div>
 
 <div id="debugPanel">
-  <div class="debug-row"><span>旋速:</span><span class="debug-val" id="valRot">2.50</span></div>
-  <div class="debug-row"><span>新花瓣冷却:</span><span class="debug-val" id="valCd">2.50</span></div>
+  <div class="debug-row"><span>旋转速度:</span><span class="debug-val" id="valRotSpeed">2.50</span></div>
+  <div class="debug-row"><span>冷却时间(秒):</span><span class="debug-val" id="valCd">2.50</span></div>
   <div class="debug-row"><span>新花瓣弹出:</span><span class="debug-val" id="valPop">0.55</span></div>
   <div class="debug-row"><span>旧花瓣让位:</span><span class="debug-val" id="valShift">0.15</span></div>
-  <div class="debug-row"><span>黄点寿命:</span><span class="debug-val" id="valLife">5.0</span></div>
-  <div class="debug-row"><span>黄点淡入:</span><span class="debug-val" id="valInT">0.3</span></div>
-  <div class="debug-row"><span>黄点淡出:</span><span class="debug-val" id="valOutT">0.3</span></div>
-  <div class="debug-row"><span>黄点变大:</span><span class="debug-val" id="valUpT">0.3</span></div>
-  <div class="debug-row"><span>黄点缩小:</span><span class="debug-val" id="valDownT">0.3</span></div>
+  <div class="debug-row"><span>黄点寿命(秒):</span><span class="debug-val" id="valLife">5.0</span></div>
+  <div class="debug-row"><span>黄点淡入(秒):</span><span class="debug-val" id="valInT">0.3</span></div>
+  <div class="debug-row"><span>黄点淡出(秒):</span><span class="debug-val" id="valOutT">0.3</span></div>
+  <div class="debug-row"><span>黄点变大(秒):</span><span class="debug-val" id="valUpT">0.3</span></div>
+  <div class="debug-row"><span>黄点缩小(秒):</span><span class="debug-val" id="valDownT">0.3</span></div>
   <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.08</span></div>
   <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.75</span></div>
 </div>
@@ -42,19 +42,21 @@ const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
-let paramRot = 2.50; 
+// 测试参数
+let paramRotSpeed = 2.50;
 let paramCd = 2.50; 
 let paramPop = 0.55; 
 let paramShift = 0.15; 
-let paramLife = 5.0; 
-let paramInT = 0.3; 
-let paramOutT = 0.3; 
-let paramUpT = 0.3; 
-let paramDownT = 0.3; 
-let paramForce = 0.08; 
+let paramLife = 5.0;
+let paramInT = 0.3;
+let paramOutT = 0.3;
+let paramUpT = 0.3;
+let paramDownT = 0.3;
+let paramForce = 0.08;
 let paramDamp = 0.75;
 let isRotating = true;
 
+// 绑定调试面板
 const bind = (id, key) => {
   document.getElementById(id).onclick = () => {
     let v = prompt("输入新值:", window[key]);
@@ -64,10 +66,17 @@ const bind = (id, key) => {
     }
   };
 };
-bind('valRot', 'paramRot'); bind('valCd', 'paramCd'); bind('valPop', 'paramPop');
-bind('valShift', 'paramShift'); bind('valLife', 'paramLife'); bind('valInT', 'paramInT');
-bind('valOutT', 'paramOutT'); bind('valUpT', 'paramUpT'); bind('valDownT', 'paramDownT');
-bind('valForce', 'paramForce'); bind('valDamp', 'paramDamp');
+bind('valRotSpeed', 'paramRotSpeed');
+bind('valCd', 'paramCd');
+bind('valPop', 'paramPop');
+bind('valShift', 'paramShift');
+bind('valLife', 'paramLife');
+bind('valInT', 'paramInT');
+bind('valOutT', 'paramOutT');
+bind('valUpT', 'paramUpT');
+bind('valDownT', 'paramDownT');
+bind('valForce', 'paramForce');
+bind('valDamp', 'paramDamp');
 
 document.getElementById('toggleRotBtn').onclick = () => {
   isRotating = !isRotating;
@@ -87,21 +96,21 @@ function initP(newCount, initialCd = 0) {
     let targetO = i * (Math.PI * 2 / newCount);
     let currentO = targetO;
     let oldCd = 0, oldAppear = 1;
+    
     if (oldPts && oldPts[i]) {
       currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
     }
-    let isNew = (i === newCount - 1) && initialCd > 0;
     
-    // 核心修复：旧花瓣 pop=0；如果是新花瓣，初始 pop 必须是 1（代表还没长大）
+    let isNew = (i === newCount - 1) && initialCd > 0;
     Pts.push({ 
       o: currentO, 
-      targetO: targetO, 
+      targetO: targetO,
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      pop: isNew ? 1 : 0 
+      pop: 0 // 初始化时给0，靠冷却结束时赋1，这就对了！
     });
   }
 }
@@ -135,7 +144,7 @@ function loop(now) {
   currentPetalVel *= Math.pow(paramDamp, dt); 
   currentPetalRadius += currentPetalVel * dt;
 
-  if (isRotating) petalAngle += paramRot * dtSec;
+  if (isRotating) petalAngle += paramRotSpeed * dtSec;
 
   Pts.forEach(p => {
     p.o += shortestAngle(p.o, p.targetO) * paramShift * dt;
@@ -145,11 +154,10 @@ function loop(now) {
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        // 冷却结束时，pop 已经是 1 了，不要重置它
+        p.pop = 1; // 这里触发新花瓣的出场
       }
     }
     
-    // 新花瓣弹出动画（pop 从 1 变到 0）
     if (p.pop > 0) {
       p.pop = Math.max(0, p.pop - dtSec / paramPop); 
     }
@@ -177,6 +185,7 @@ function loop(now) {
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
 
+  // 画黄点
   D.forEach(d => {
     let scale = 1, alpha = 1;
     if (d.spawnT < paramInT) alpha = d.spawnT / paramInT;
@@ -190,6 +199,7 @@ function loop(now) {
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r * scale, 0, 7); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.globalAlpha = 1;
   });
 
+  // 画花瓣
   Pts.forEach(p => {
     if (p.cd > 0 || p.appear <= 0) return;
     
@@ -198,7 +208,7 @@ function loop(now) {
     let dist = baseDist;
     let currentSize = p.r;
     
-    // 如果 pop > 0，说明这是刚出来的新花瓣，从中间往轨道滑
+    // 从中心钻出
     if (p.pop > 0) {
       let t = 1 - p.pop; 
       dist = 0 + (baseDist - 0) * t;
@@ -207,7 +217,10 @@ function loop(now) {
     
     let px = P.x + Math.cos(a) * dist;
     let py = P.y + Math.sin(a) * dist;
-    ctx.beginPath(); ctx.arc(px, py, currentSize, 0, 7); ctx.fillStyle = '#ff6b9d'; ctx.fill();
+    ctx.beginPath(); 
+    ctx.arc(px, py, currentSize, 0, 7); 
+    ctx.fillStyle = '#ff6b9d'; 
+    ctx.fill();
   });
 
   ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
