@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图纯直线飞行测试</title>
+<title>小地图同步缩放测试</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -11,7 +11,6 @@ canvas { display: block; }
 
 #minimapContainer {
   position: fixed;
-  /* 去掉 CSS transition，完全用 JS 控制 */
   width: 80px;
   height: 80px;
   border-radius: 10px;
@@ -21,7 +20,6 @@ canvas { display: block; }
   background: #000;
   top: 20px;
   right: 20px;
-  transform-origin: top right;
 }
 #minimapCanvas { width: 100%; height: 100%; display: block; }
 </style>
@@ -57,24 +55,25 @@ const WORLD = 3000;
 const P = { x: WORLD/2, y: WORLD/2, r: 16 };
 const cam = { x: P.x - W/2, y: P.y - H/2 };
 
+// 生成 50 只怪用于测试
 const M = [];
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 50; i++) {
   M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
 }
 
-// 小地图状态管理
+// 小地图状态
 let mapZoom = 0;
-// 物理动画目标变量
-let targetX = W - 20 - 80; // 初始靠右
+let targetX = W - 20 - 80;
 let targetY = 20;
 let targetSize = 80;
+let targetView = 800; // 初始视野 800x800
 
-// 当前实际渲染的变量（用于平滑动画）
+// 物理平滑变量
 let currentX = targetX;
 let currentY = targetY;
 let currentSize = targetSize;
+let currentView = targetView;
 
-// 点击时触发目标改变
 minimapContainer.addEventListener('click', () => {
   mapZoom = (mapZoom + 1) % 3;
   
@@ -82,18 +81,20 @@ minimapContainer.addEventListener('click', () => {
     targetSize = 80;
     targetX = W - 20 - 80;
     targetY = 20;
+    targetView = 800; // 视野收缩
   } else if (mapZoom === 1) {
     targetSize = 140;
     targetX = W - 20 - 140;
     targetY = 20;
+    targetView = 2000; // 视野中等
   } else {
     targetSize = 260;
     targetX = W/2 - 130;
     targetY = H/2 - 130;
+    targetView = WORLD; // 视野全开
   }
 });
 
-// 角色移动
 let touchStartX = 0, touchStartY = 0, isDragging = false;
 cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
 cvs.addEventListener('touchmove', e => {
@@ -111,9 +112,8 @@ function drawMinimap() {
   const h = minimapCanvas.height / dpr;
   if (w < 2 || h < 2) return;
   
-  let viewRadius = 250;
-  if (mapZoom === 1) viewRadius = 500;
-  if (mapZoom === 2) viewRadius = WORLD;
+  // 核心逻辑：视野半径直接等于“平滑过渡的 currentView”
+  let viewRadius = currentView / 2; 
 
   const sx = w / (viewRadius * 2);
   const sy = h / (viewRadius * 2);
@@ -122,10 +122,11 @@ function drawMinimap() {
   mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
   mmCtx.fillRect(0, 0, w, h);
 
-  mmCtx.fillStyle = '#f44';
   const dotR = 2;
   M.forEach(m => {
+    // 视野裁剪
     if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+    mmCtx.fillStyle = '#f44';
     mmCtx.beginPath();
     let px = (m.x - P.x + viewRadius) * sx;
     let py = (m.y - P.y + viewRadius) * sy;
@@ -133,37 +134,34 @@ function drawMinimap() {
     mmCtx.fill();
   });
 
+  // 主角永远在正中心
   mmCtx.fillStyle = '#4dabf7';
   mmCtx.beginPath();
   mmCtx.arc(w/2, h/2, dotR, 0, 7);
   mmCtx.fill();
 }
 
-// 核心动画循环
 function loop() {
-  // 1. 更新小地图的平滑位置和大小（纯直线飞行）
-  let lerpSpeed = 0.12; // 数值越大，飞得越快
+  // 物理插值，确保位置、大小、视野同步平滑
+  let lerpSpeed = 0.12;
   currentX += (targetX - currentX) * lerpSpeed;
   currentY += (targetY - currentY) * lerpSpeed;
   currentSize += (targetSize - currentSize) * lerpSpeed;
+  currentView += (targetView - currentView) * lerpSpeed; // 视野同步插值
 
-  // 将计算好的物理位置直接赋予 DOM
   minimapContainer.style.left = currentX + 'px';
   minimapContainer.style.top = currentY + 'px';
   minimapContainer.style.width = currentSize + 'px';
   minimapContainer.style.height = currentSize + 'px';
-  minimapContainer.style.right = 'auto'; // 清除 right 定位，防止冲突
+  minimapContainer.style.right = 'auto';
 
-  // 同步 Canvas 的分辨率，防止模糊
   if (Math.abs(minimapCanvas.width - currentSize * dpr) > 2) {
     syncMinimapSize();
   }
 
-  // 2. 相机跟随
   cam.x = P.x - W / 2;
   cam.y = P.y - H / 2;
 
-  // 3. 画主画面
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
   
@@ -188,7 +186,6 @@ function loop() {
 
   ctx.restore();
 
-  // 4. 画小地图
   drawMinimap();
 
   requestAnimationFrame(loop);
