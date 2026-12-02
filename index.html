@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>完美登场版</title>
+<title>真实弹簧物理版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -29,16 +29,15 @@ canvas { display: block; }
   <div class="debug-row"><span>旋转速度:</span><span class="debug-val" id="valRotSpeed">2.50</span></div>
   <div class="debug-row"><span>冷却时间(秒):</span><span class="debug-val" id="valCd">2.50</span></div>
   <div class="debug-row"><span>新花瓣弹出:</span><span class="debug-val" id="valPop">0.20</span></div>
-  <div class="debug-row"><span>旧花瓣让位:</span><span class="debug-val" id="valShift">0.15</span></div>
   <div class="debug-row"><span>黄点寿命(秒):</span><span class="debug-val" id="valLife">5.0</span></div>
   <div class="debug-row"><span>黄点淡入(秒):</span><span class="debug-val" id="valInT">0.15</span></div>
   <div class="debug-row"><span>黄点淡出(秒):</span><span class="debug-val" id="valOutT">0.15</span></div>
   <div class="debug-row"><span>黄点变大(秒):</span><span class="debug-val" id="valUpT">0.15</span></div>
   <div class="debug-row"><span>黄点缩小(秒):</span><span class="debug-val" id="valDownT">0.15</span></div>
-  <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.08</span></div>
-  <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.75</span></div>
+  <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.12</span></div>
+  <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.85</span></div>
   <div class="debug-row" style="margin-top: 5px; border-top: 1px solid #555; padding-top: 5px;">
-    <span>重置花瓣数:</span><span class="debug-val" id="valReset" style="color:#ff6b9d;">0</span>
+    <span>重置花瓣数:</span><span class="debug-val" id="valReset" style="color:#ff6b9d;">5</span>
   </div>
 </div>
 
@@ -49,13 +48,13 @@ const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
+// 为了让花瓣有跟手但又有惯性的物理感，稍微调高了弹力和阻尼
 let paramLife = 5.0;
 let paramCdFrames = 150; 
-let paramForce = 0.08;
-let paramDamp = 0.75;
+let paramForce = 0.12; // 伸缩弹力
+let paramDamp = 0.85; // 伸缩阻尼
 let paramRotSpeed = 2.50;
 let paramPop = 0.20;
-let paramShift = 0.15;
 let paramInT = 0.15;
 let paramOutT = 0.15;
 let paramUpT = 0.15;
@@ -72,7 +71,7 @@ const bind = (id, key) => {
   };
 };
 bind('valRotSpeed', 'paramRotSpeed'); bind('valCd', 'paramCdFrames'); bind('valPop', 'paramPop');
-bind('valShift', 'paramShift'); bind('valLife', 'paramLife'); bind('valInT', 'paramInT');
+bind('valLife', 'paramLife'); bind('valInT', 'paramInT');
 bind('valOutT', 'paramOutT'); bind('valUpT', 'paramUpT'); bind('valDownT', 'paramDownT');
 bind('valForce', 'paramForce'); bind('valDamp', 'paramDamp');
 
@@ -98,23 +97,27 @@ document.getElementById('toggleRotBtn').onclick = () => {
 
 const P = { x: W/2, y: H/2, r: 16 };
 let currentPetalRadius = 46, currentPetalVel = 0, petalAngle = 0;
-let petalCount = 0; 
+let petalCount = 5; 
 let isALong = false, isBLong = false;
 const maxPetalRadius = 90, minPetalRadius = 25;
 
 let Pts = [];
+
+// 关键：给每片花瓣添加独立的物理坐标 (px, py) 和速度 (pvx, pvy)
 function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
   Pts = [];
   for (let i = 0; i < newCount; i++) {
     let targetO = i * (Math.PI * 2 / newCount);
     let currentO = targetO;
-    let oldCd = 0, oldAppear = 1;
+    let oldCd = 0, oldAppear = 1, oldPx = null, oldPy = null;
     
     if (oldPts && oldPts[i]) {
       currentO = oldPts[i].o;
       oldCd = oldPts[i].cd;
       oldAppear = oldPts[i].appear;
+      oldPx = oldPts[i].px;
+      oldPy = oldPts[i].py;
     }
     
     let isNew = (i === newCount - 1) && initialCd > 0;
@@ -125,10 +128,15 @@ function initP(newCount, initialCd = 0) {
       cd: isNew ? initialCd : oldCd, 
       r: 10, 
       appear: isNew ? 0 : oldAppear, 
-      pop: isNew ? 0 : 1 // 注意这里：新花瓣 pop 从 0 开始，依靠 dtSec/paramPop 递增
+      pop: isNew ? 0 : 1,
+      px: oldPx !== null ? oldPx : P.x + Math.cos(petalAngle + currentO) * currentPetalRadius,
+      py: oldPy !== null ? oldPy : P.y + Math.sin(petalAngle + currentO) * currentPetalRadius,
+      pvx: 0, 
+      pvy: 0
     });
   }
 }
+initP(petalCount);
 
 const D = [];
 function spawnDot() { D.push({ x: Math.random() * W, y: Math.random() * H, r: 10, age: 0, spawnT: 0, fading: false, fadeT: 0 }); }
@@ -162,23 +170,57 @@ function loop(now) {
   if (isRotating) petalAngle += paramRotSpeed * dtSec;
 
   Pts.forEach(p => {
-    // 旧花瓣平滑让位（恢复成最简单的差速插值，最稳不会乱）
-    p.o += shortestAngle(p.o, p.targetO) * paramShift * dt;
+    // 1. 让位物理
+    p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
     
+    // 2. 冷却逻辑
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
-        p.pop = 0; // 冷却结束，准备出场
+        p.pop = 0; 
+        // 重置坐标到中心
+        p.px = P.x;
+        p.py = P.y;
+        p.pvx = 0;
+        p.pvy = 0;
       }
     }
     
-    // 新花瓣出场（使用匀速时间累加，完美可见）
+    // 3. 弹出时间线
     if (p.pop < 1) {
       p.pop += dtSec / paramPop;
       if (p.pop > 1) p.pop = 1;
     }
+
+    // 4. 核心物理：计算花瓣在当前旋转角度下“应该”在的目标位置
+    let a = petalAngle + p.o;
+    let baseDist = currentPetalRadius;
+    let dist = baseDist;
+    
+    // 新花瓣出场时，位置从主角中心（0）滑向轨道
+    if (p.pop < 1) {
+      dist = 0 + (baseDist - 0) * p.pop;
+    }
+    
+    let targetPx = P.x + Math.cos(a) * dist;
+    let targetPy = P.y + Math.sin(a) * dist;
+
+    // 5. 施加弹簧物理：无论主角怎么动、怎么旋转，花瓣都会带着惯性甩向目标点！
+    let dx = targetPx - p.px;
+    let dy = targetPy - p.py;
+    
+    let forceX = dx * paramForce;
+    let forceY = dy * paramForce;
+    
+    p.pvx += forceX * dt;
+    p.pvy += forceY * dt;
+    p.pvx *= Math.pow(paramDamp, dt);
+    p.pvy *= Math.pow(paramDamp, dt);
+    
+    p.px += p.pvx * dt;
+    p.py += p.pvy * dt;
   });
 
   if (Math.random() < 0.01) spawnDot();
@@ -189,10 +231,7 @@ function loop(now) {
 
     if (Math.hypot(P.x - d.x, P.y - d.y) < P.r + d.r && !d.fading) {
       d.fading = true;
-      if (petalCount < 10) { 
-        petalCount++; 
-        initP(petalCount, paramCdFrames); 
-      }
+      if (petalCount < 10) { petalCount++; initP(petalCount, paramCdFrames); }
     }
     
     if (!d.fading) { d.age += dtSec; if (d.age > paramLife) d.fading = true; }
@@ -224,21 +263,14 @@ function loop(now) {
   Pts.forEach(p => {
     if (p.cd > 0 || p.appear <= 0) return;
     
-    let a = petalAngle + p.o;
-    let baseDist = currentPetalRadius;
-    let dist = baseDist;
     let currentSize = p.r;
-    
-    // 完美出场：从主角正中心（0）平滑滑向轨道（baseDist）
     if (p.pop < 1) {
-      dist = 0 + (baseDist - 0) * p.pop;
       currentSize = p.r * (0.1 + 0.9 * p.pop); 
     }
     
-    let px = P.x + Math.cos(a) * dist;
-    let py = P.y + Math.sin(a) * dist;
+    // 直接使用物理坐标 p.px, p.py 渲染
     ctx.beginPath(); 
-    ctx.arc(px, py, currentSize, 0, 7); 
+    ctx.arc(p.px, p.py, currentSize, 0, 7); 
     ctx.fillStyle = '#ff6b9d'; 
     ctx.fill();
   });
