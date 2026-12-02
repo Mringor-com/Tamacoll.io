@@ -3,271 +3,210 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>全局物理终极版</title>
+<title>小地图测试</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
 canvas { display: block; }
 
-#debugPanel { position: fixed; top: 10px; left: 10px; background: rgba(0,0,0,0.8); padding: 10px; border-radius: 10px; font-size: 13px; z-index: 100; display: flex; flex-direction: column; gap: 6px; border: 1px solid rgba(255,255,255,0.3); }
-.debug-row { display: flex; justify-content: space-between; gap: 15px;}
-.debug-val { color: #4dabf7; cursor: pointer; font-weight: bold; text-decoration: underline; }
-.debug-val:active { color: #ff6b9d; }
-#toggleRotBtn { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 20px; background: #4dabf7; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; z-index: 100; }
-#toggleRotBtn:active { background: #1c5a8a; }
-
-.btn { position: fixed; bottom: 120px; right: 30px; width: 70px; height: 70px; border-radius: 50%; border: 2px solid #fff; display: flex; justify-content: center; align-items: center; font-size: 28px; z-index: 10; }
-#btnB { bottom: 30px; right: 120px; }
+#minimapContainer {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  width: 80px;
+  height: 80px;
+  border-radius: 10px;
+  border: 2px solid rgba(255,255,255,.6);
+  overflow: hidden;
+  z-index: 50;
+  background: #000;
+  transition: width .4s cubic-bezier(.25,.8,.3,1),
+              height .4s cubic-bezier(.25,.8,.3,1),
+              top .4s cubic-bezier(.25,.8,.3,1),
+              left .4s cubic-bezier(.25,.8,.3,1),
+              right .4s cubic-bezier(.25,.8,.3,1),
+              transform .4s cubic-bezier(.25,.8,.3,1);
+}
+#minimapCanvas { width: 100%; height: 100%; display: block; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="btnA" class="btn">A</div>
-<div id="btnB" class="btn">B</div>
-
-<div id="debugPanel">
-  <div class="debug-row"><span>旋转速度:</span><span class="debug-val" id="valRotSpeed">2.50</span></div>
-  <div class="debug-row"><span>冷却时间(秒):</span><span class="debug-val" id="valCd">2.50</span></div>
-  <div class="debug-row"><span>新花瓣弹出:</span><span class="debug-val" id="valPop">0.20</span></div>
-  <div class="debug-row"><span>黄点寿命(秒):</span><span class="debug-val" id="valLife">5.0</span></div>
-  <div class="debug-row"><span>黄点淡入(秒):</span><span class="debug-val" id="valInT">0.15</span></div>
-  <div class="debug-row"><span>黄点淡出(秒):</span><span class="debug-val" id="valOutT">0.15</span></div>
-  <div class="debug-row"><span>黄点变大(秒):</span><span class="debug-val" id="valUpT">0.15</span></div>
-  <div class="debug-row"><span>黄点缩小(秒):</span><span class="debug-val" id="valDownT">0.15</span></div>
-  <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.08</span></div>
-  <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.75</span></div>
-  <div class="debug-row" style="margin-top: 5px; border-top: 1px solid #555; padding-top: 5px;">
-    <span>重置花瓣数:</span><span class="debug-val" id="valReset" style="color:#ff6b9d;">5</span>
-  </div>
-</div>
-
-<button id="toggleRotBtn">停止旋转</button>
+<div id="minimapContainer"><canvas id="minimapCanvas"></canvas></div>
 
 <script>
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
+const minimapContainer = document.getElementById('minimapContainer');
+const minimapCanvas = document.getElementById('minimapCanvas');
+const mmCtx = minimapCanvas.getContext('2d');
+
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
-// 恢复到你最喜欢的 0.08 / 0.75
-let paramLife = 5.0;
-let paramCdFrames = 150; 
-let paramForce = 0.08; 
-let paramDamp = 0.75; 
-let paramRotSpeed = 2.50;
-let paramPop = 0.20;
-let paramInT = 0.15;
-let paramOutT = 0.15;
-let paramUpT = 0.15;
-let paramDownT = 0.15;
-let isRotating = true;
+// 高清适配
+let dpr = window.devicePixelRatio || 1;
+function syncMinimapSize() {
+  const r = minimapContainer.getBoundingClientRect();
+  minimapCanvas.width = Math.max(1, Math.floor(r.width * dpr));
+  minimapCanvas.height = Math.max(1, Math.floor(r.height * dpr));
+  mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+syncMinimapSize();
+window.addEventListener('resize', () => {
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width = W; cvs.height = H;
+  syncMinimapSize();
+});
 
-const bind = (id, key) => {
-  document.getElementById(id).onclick = () => {
-    let v = prompt("输入新值:", window[key]);
-    if (v !== null && !isNaN(v)) {
-      window[key] = parseFloat(v);
-      document.getElementById(id).innerText = parseFloat(v).toFixed(2);
-    }
-  };
-};
-bind('valRotSpeed', 'paramRotSpeed'); bind('valCd', 'paramCdFrames'); bind('valPop', 'paramPop');
-bind('valLife', 'paramLife'); bind('valInT', 'paramInT');
-bind('valOutT', 'paramOutT'); bind('valUpT', 'paramUpT'); bind('valDownT', 'paramDownT');
-bind('valForce', 'paramForce'); bind('valDamp', 'paramDamp');
+// 世界与相机
+const WORLD = 3000;
+const P = { x: WORLD/2, y: WORLD/2, r: 16 };
+const cam = { x: P.x - W/2, y: P.y - H/2 };
 
-document.getElementById('valCd').onclick = () => {
-  let v = prompt("冷却时间(秒):", paramCdFrames/60);
-  if (v !== null && !isNaN(v)) { paramCdFrames = parseFloat(v) * 60; document.getElementById('valCd').innerText = parseFloat(v).toFixed(2); }
-};
+// 怪物（随机生成 30 只静止怪用于测试）
+const M = [];
+for (let i = 0; i < 30; i++) {
+  M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
+}
 
-document.getElementById('valReset').onclick = () => {
-  let v = prompt("输入重置的花瓣数量(0~10):", petalCount);
-  if (v !== null && !isNaN(v)) {
-    let num = Math.max(0, Math.min(10, parseInt(v)));
-    document.getElementById('valReset').innerText = num;
-    petalCount = num;
-    if (num === 0) { Pts = []; } else { initP(petalCount, 0); }
+// 小地图放大状态
+let mapZoom = 0;
+let mapTransitioning = false;
+
+function applyMapZoom(animate) {
+  if (mapZoom === 0) {
+    // 初始：右上角 80x80
+    minimapContainer.style.width = '80px';
+    minimapContainer.style.height = '80px';
+    minimapContainer.style.top = '20px';
+    minimapContainer.style.left = 'auto';
+    minimapContainer.style.right = '20px';
+    minimapContainer.style.transform = 'none';
+  } else if (mapZoom === 1) {
+    // 第一次放大：原地变大 140x140
+    minimapContainer.style.width = '140px';
+    minimapContainer.style.height = '140px';
+    minimapContainer.style.top = '20px';
+    minimapContainer.style.left = 'auto';
+    minimapContainer.style.right = '20px';
+    minimapContainer.style.transform = 'none';
+  } else {
+    // 第二次放大：飞到屏幕中间 260x260
+    minimapContainer.style.width = '260px';
+    minimapContainer.style.height = '260px';
+    minimapContainer.style.top = '50%';
+    minimapContainer.style.left = '50%';
+    minimapContainer.style.right = 'auto';
+    minimapContainer.style.transform = 'translate(-50%,-50%)';
   }
-};
-
-document.getElementById('toggleRotBtn').onclick = () => {
-  isRotating = !isRotating;
-  document.getElementById('toggleRotBtn').innerText = isRotating ? "停止旋转" : "继续旋转";
-};
-
-const P = { x: W/2, y: H/2, r: 16 };
-let currentPetalRadius = 46, currentPetalVel = 0, petalAngle = 0;
-let petalCount = 5; 
-let isALong = false, isBLong = false;
-const maxPetalRadius = 90, minPetalRadius = 25;
-
-let Pts = [];
-
-function initP(newCount, initialCd = 0) {
-  let oldPts = Pts;
-  Pts = [];
-  for (let i = 0; i < newCount; i++) {
-    let targetO = i * (Math.PI * 2 / newCount);
-    let currentO = targetO;
-    let oldCd = 0, oldAppear = 1, oldPx = null, oldPy = null;
-    
-    if (oldPts && oldPts[i]) {
-      currentO = oldPts[i].o;
-      oldCd = oldPts[i].cd;
-      oldAppear = oldPts[i].appear;
-      oldPx = oldPts[i].px;
-      oldPy = oldPts[i].py;
-    }
-    
-    let isNew = (i === newCount - 1) && initialCd > 0;
-    
-    Pts.push({ 
-      o: currentO, 
-      targetO: targetO,
-      cd: isNew ? initialCd : oldCd, 
-      r: 10, 
-      appear: isNew ? 0 : oldAppear, 
-      pop: isNew ? 0 : 1,
-      px: oldPx !== null ? oldPx : P.x + Math.cos(petalAngle + currentO) * currentPetalRadius,
-      py: oldPy !== null ? oldPy : P.y + Math.sin(petalAngle + currentO) * currentPetalRadius,
-      pvx: 0, 
-      pvy: 0
-    });
+  
+  if (animate) {
+    mapTransitioning = true;
+    setTimeout(() => {
+      mapTransitioning = false;
+      syncMinimapSize();
+    }, 420); // 动画过渡时间
+  } else {
+    syncMinimapSize();
   }
 }
-initP(petalCount);
 
-const D = [];
-function spawnDot() { D.push({ x: Math.random() * W, y: Math.random() * H, r: 10, age: 0, spawnT: 0, fading: false, fadeT: 0 }); }
+// 点击小地图循环切换
+minimapContainer.addEventListener('click', () => {
+  if (mapTransitioning) return;
+  mapZoom = (mapZoom + 1) % 3;
+  applyMapZoom(true);
+});
 
+// 角色移动
 let touchStartX = 0, touchStartY = 0, isDragging = false;
 cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
-cvs.addEventListener('touchmove', e => { if (!isDragging) return; P.x += (e.touches[0].clientX - touchStartX) * 0.8; P.y += (e.touches[0].clientY - touchStartY) * 0.8; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; e.preventDefault(); });
+cvs.addEventListener('touchmove', e => {
+  if (!isDragging) return;
+  P.x += (e.touches[0].clientX - touchStartX) * 1.5;
+  P.y += (e.touches[0].clientY - touchStartY) * 1.5;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  e.preventDefault();
+});
 cvs.addEventListener('touchend', () => isDragging = false);
 
-document.getElementById('btnA').addEventListener('touchstart', e => { e.preventDefault(); isALong = true; });
-document.getElementById('btnA').addEventListener('touchend', e => { e.preventDefault(); isALong = false; });
-document.getElementById('btnB').addEventListener('touchstart', e => { e.preventDefault(); isBLong = true; });
-document.getElementById('btnB').addEventListener('touchend', e => { e.preventDefault(); isBLong = false; });
-
-let last = performance.now();
-function loop(now) {
-  let dt = Math.min((now - last) / 16.67, 2);
-  let dtSec = dt / 60;
-  last = now;
-
-  let targetRadius = 46;
-  if (isALong) targetRadius = maxPetalRadius;
-  if (isBLong) targetRadius = minPetalRadius;
+function drawMinimap() {
+  const w = minimapCanvas.width / dpr;
+  const h = minimapCanvas.height / dpr;
+  if (w < 2 || h < 2) return;
   
-  let force = (targetRadius - currentPetalRadius) * paramForce; 
-  currentPetalVel += force * dt;
-  currentPetalVel *= Math.pow(paramDamp, dt); 
-  currentPetalRadius += currentPetalVel * dt;
+  // 视野裁剪：初始 500x500 (半径250)，第一档 1000x1000 (半径500)，第二档全图
+  let viewRadius = 250;
+  if (mapZoom === 1) viewRadius = 500;
+  if (mapZoom === 2) viewRadius = WORLD;
 
-  if (isRotating) petalAngle += paramRotSpeed * dtSec;
+  const sx = w / (viewRadius * 2);
+  const sy = h / (viewRadius * 2);
 
-  Pts.forEach(p => {
-    p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
-    
-    if (p.cd > 0) {
-      p.cd -= dt;
-      p.appear = 0; 
-      if (p.cd <= 0) {
-        p.appear = 1;
-        p.pop = 0; 
-        p.px = P.x;
-        p.py = P.y;
-        p.pvx = 0;
-        p.pvy = 0;
-      }
-    }
-    
-    if (p.pop < 1) {
-      p.pop += dtSec / paramPop;
-      if (p.pop > 1) p.pop = 1;
-    }
+  mmCtx.clearRect(0, 0, w, h);
+  mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
+  mmCtx.fillRect(0, 0, w, h);
 
-    let a = petalAngle + p.o;
-    let baseDist = currentPetalRadius;
-    let dist = baseDist;
-    
-    if (p.pop < 1) {
-      dist = 0 + (baseDist - 0) * p.pop;
-    }
-    
-    let targetPx = P.x + Math.cos(a) * dist;
-    let targetPy = P.y + Math.sin(a) * dist;
-
-    let dx = targetPx - p.px;
-    let dy = targetPy - p.py;
-    
-    let forceX = dx * paramForce;
-    let forceY = dy * paramForce;
-    
-    p.pvx += forceX * dt;
-    p.pvy += forceY * dt;
-    p.pvx *= Math.pow(paramDamp, dt);
-    p.pvy *= Math.pow(paramDamp, dt);
-    
-    p.px += p.pvx * dt;
-    p.py += p.pvy * dt;
+  // 画怪物红点（如果超出视野则剔除）
+  mmCtx.fillStyle = '#f44';
+  const dotR = 2;
+  M.forEach(m => {
+    if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+    mmCtx.beginPath();
+    // 将世界坐标映射到小地图相对坐标
+    let px = (m.x - P.x + viewRadius) * sx;
+    let py = (m.y - P.y + viewRadius) * sy;
+    mmCtx.arc(px, py, dotR, 0, 7);
+    mmCtx.fill();
   });
 
-  if (Math.random() < 0.01) spawnDot();
+  // 画主角蓝点（永远在正中心）
+  mmCtx.fillStyle = '#4dabf7';
+  mmCtx.beginPath();
+  mmCtx.arc(w/2, h/2, dotR, 0, 7);
+  mmCtx.fill();
+}
 
-  for (let i = D.length - 1; i >= 0; i--) {
-    let d = D[i];
-    if (d.spawnT < Math.max(paramInT, paramUpT)) d.spawnT += dtSec;
+function loop() {
+  // 相机跟随
+  cam.x = P.x - W / 2;
+  cam.y = P.y - H / 2;
 
-    if (Math.hypot(P.x - d.x, P.y - d.y) < P.r + d.r && !d.fading) {
-      d.fading = true;
-      if (petalCount < 10) { petalCount++; initP(petalCount, paramCdFrames); }
-    }
-    
-    if (!d.fading) { d.age += dtSec; if (d.age > paramLife) d.fading = true; }
-    
-    if (d.fading) { 
-      d.fadeT += dtSec; 
-      if (d.fadeT > Math.max(paramOutT, paramDownT)) { D.splice(i, 1); continue; } 
-    }
-  }
-
+  // 画主画面
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
+  
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+  
+  // 画世界边界
+  ctx.strokeStyle = '#ff4444';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, WORLD, WORLD);
 
-  D.forEach(d => {
-    let scale = 1, alpha = 1;
-    if (d.spawnT < paramInT) alpha = d.spawnT / paramInT;
-    if (d.spawnT < paramUpT) scale = d.spawnT / paramUpT;
-    
-    if (d.fading) { 
-      alpha = Math.max(0, 1 - (d.fadeT / paramOutT));
-      scale = Math.max(0, 1 - (d.fadeT / paramDownT));
-    }
-    ctx.globalAlpha = alpha;
-    ctx.beginPath(); ctx.arc(d.x, d.y, d.r * scale, 0, 7); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.globalAlpha = 1;
-  });
-
-  Pts.forEach(p => {
-    if (p.cd > 0 || p.appear <= 0) return;
-    
-    let currentSize = p.r;
-    if (p.pop < 1) {
-      currentSize = p.r * (0.1 + 0.9 * p.pop); 
-    }
-    
-    ctx.beginPath(); 
-    ctx.arc(p.px, p.py, currentSize, 0, 7); 
-    ctx.fillStyle = '#ff6b9d'; 
+  // 画怪物
+  M.forEach(m => {
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, 7);
+    ctx.fillStyle = '#ff6b9d';
     ctx.fill();
   });
 
-  ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
+  // 画主角
+  ctx.beginPath();
+  ctx.arc(P.x, P.y, P.r, 0, 7);
+  ctx.fillStyle = '#4dabf7';
+  ctx.fill();
+
+  ctx.restore();
+
+  // 画小地图
+  drawMinimap();
+
   requestAnimationFrame(loop);
 }
 
-function shortestAngle(from, to) { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
 requestAnimationFrame(loop);
 </script>
 </body>
