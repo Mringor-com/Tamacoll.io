@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>真实弹簧物理版</title>
+<title>全局物理终极版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -34,8 +34,8 @@ canvas { display: block; }
   <div class="debug-row"><span>黄点淡出(秒):</span><span class="debug-val" id="valOutT">0.15</span></div>
   <div class="debug-row"><span>黄点变大(秒):</span><span class="debug-val" id="valUpT">0.15</span></div>
   <div class="debug-row"><span>黄点缩小(秒):</span><span class="debug-val" id="valDownT">0.15</span></div>
-  <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.12</span></div>
-  <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.85</span></div>
+  <div class="debug-row"><span>花瓣弹力:</span><span class="debug-val" id="valForce">0.08</span></div>
+  <div class="debug-row"><span>花瓣阻尼:</span><span class="debug-val" id="valDamp">0.75</span></div>
   <div class="debug-row" style="margin-top: 5px; border-top: 1px solid #555; padding-top: 5px;">
     <span>重置花瓣数:</span><span class="debug-val" id="valReset" style="color:#ff6b9d;">5</span>
   </div>
@@ -48,11 +48,11 @@ const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let W = window.innerWidth, H = window.innerHeight;
 cvs.width = W; cvs.height = H;
 
-// 为了让花瓣有跟手但又有惯性的物理感，稍微调高了弹力和阻尼
+// 恢复到你最喜欢的 0.08 / 0.75
 let paramLife = 5.0;
 let paramCdFrames = 150; 
-let paramForce = 0.12; // 伸缩弹力
-let paramDamp = 0.85; // 伸缩阻尼
+let paramForce = 0.08; 
+let paramDamp = 0.75; 
 let paramRotSpeed = 2.50;
 let paramPop = 0.20;
 let paramInT = 0.15;
@@ -103,7 +103,6 @@ const maxPetalRadius = 90, minPetalRadius = 25;
 
 let Pts = [];
 
-// 关键：给每片花瓣添加独立的物理坐标 (px, py) 和速度 (pvx, pvy)
 function initP(newCount, initialCd = 0) {
   let oldPts = Pts;
   Pts = [];
@@ -161,7 +160,6 @@ function loop(now) {
   if (isALong) targetRadius = maxPetalRadius;
   if (isBLong) targetRadius = minPetalRadius;
   
-  // 半径伸缩物理
   let force = (targetRadius - currentPetalRadius) * paramForce; 
   currentPetalVel += force * dt;
   currentPetalVel *= Math.pow(paramDamp, dt); 
@@ -170,17 +168,14 @@ function loop(now) {
   if (isRotating) petalAngle += paramRotSpeed * dtSec;
 
   Pts.forEach(p => {
-    // 1. 让位物理
     p.o += shortestAngle(p.o, p.targetO) * 0.15 * dt;
     
-    // 2. 冷却逻辑
     if (p.cd > 0) {
       p.cd -= dt;
       p.appear = 0; 
       if (p.cd <= 0) {
         p.appear = 1;
         p.pop = 0; 
-        // 重置坐标到中心
         p.px = P.x;
         p.py = P.y;
         p.pvx = 0;
@@ -188,18 +183,15 @@ function loop(now) {
       }
     }
     
-    // 3. 弹出时间线
     if (p.pop < 1) {
       p.pop += dtSec / paramPop;
       if (p.pop > 1) p.pop = 1;
     }
 
-    // 4. 核心物理：计算花瓣在当前旋转角度下“应该”在的目标位置
     let a = petalAngle + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
     
-    // 新花瓣出场时，位置从主角中心（0）滑向轨道
     if (p.pop < 1) {
       dist = 0 + (baseDist - 0) * p.pop;
     }
@@ -207,7 +199,6 @@ function loop(now) {
     let targetPx = P.x + Math.cos(a) * dist;
     let targetPy = P.y + Math.sin(a) * dist;
 
-    // 5. 施加弹簧物理：无论主角怎么动、怎么旋转，花瓣都会带着惯性甩向目标点！
     let dx = targetPx - p.px;
     let dy = targetPy - p.py;
     
@@ -245,7 +236,6 @@ function loop(now) {
   ctx.fillStyle = '#1a1a2e';
   ctx.fillRect(0, 0, W, H);
 
-  // 画黄点
   D.forEach(d => {
     let scale = 1, alpha = 1;
     if (d.spawnT < paramInT) alpha = d.spawnT / paramInT;
@@ -259,7 +249,6 @@ function loop(now) {
     ctx.beginPath(); ctx.arc(d.x, d.y, d.r * scale, 0, 7); ctx.fillStyle = '#ffd93d'; ctx.fill(); ctx.globalAlpha = 1;
   });
 
-  // 画花瓣
   Pts.forEach(p => {
     if (p.cd > 0 || p.appear <= 0) return;
     
@@ -268,7 +257,6 @@ function loop(now) {
       currentSize = p.r * (0.1 + 0.9 * p.pop); 
     }
     
-    // 直接使用物理坐标 p.px, p.py 渲染
     ctx.beginPath(); 
     ctx.arc(p.px, p.py, currentSize, 0, 7); 
     ctx.fillStyle = '#ff6b9d'; 
