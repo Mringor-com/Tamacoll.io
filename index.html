@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图摄像机推拉版</title>
+<title>小地图终极无闪版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -66,7 +66,6 @@ let targetY = 20;
 let targetSize = 80;
 let targetView = 1000; 
 
-// 平滑变量
 let currentX = targetX;
 let currentY = targetY;
 let currentSize = targetSize;
@@ -111,11 +110,6 @@ function drawMinimap() {
   if (w < 2 || h < 2) return;
   
   let viewRadius = currentView / 2; 
-  
-  // 纯摄像机镜头逻辑：始终以主角为圆心
-  const centerX = P.x;
-  const centerY = P.y;
-
   const sx = w / (viewRadius * 2);
   const sy = h / (viewRadius * 2);
 
@@ -125,12 +119,24 @@ function drawMinimap() {
 
   const dotR = 1.8; 
 
+  // 核心：计算当前处于全图模式的混合权重 (0 到 1)
+  // 当视野是 1000 时，权重为 0；当视野接近 WORLD 时，权重为 1
+  let blend = (currentView - 1000) / (WORLD - 1000);
+  blend = Math.max(0, Math.min(1, blend));
+
   M.forEach(m => {
-    // 统一公式：相对主角的偏移量乘以缩放比例
-    let px = (m.x - centerX) * sx + w / 2;
-    let py = (m.y - centerY) * sy + h / 2;
+    // 坐标 1：相对主角的坐标（局部模式）
+    let px1 = (m.x - P.x) * sx + w / 2;
+    let py1 = (m.y - P.y) * sy + h / 2;
+
+    // 坐标 2：世界绝对坐标（全图模式）
+    let px2 = m.x * sx;
+    let py2 = m.y * sy;
+
+    // 混合两个坐标：随着视野变大，从 px1 平滑滑向 px2
+    let px = px1 * (1 - blend) + px2 * blend;
+    let py = py1 * (1 - blend) + py2 * blend;
     
-    // 不裁剪边缘，让点自然滑出框外，靠容器 overflow 裁剪
     if (px > -20 && px < w + 20 && py > -20 && py < h + 20) {
       mmCtx.fillStyle = '#f44';
       mmCtx.beginPath();
@@ -139,22 +145,28 @@ function drawMinimap() {
     }
   });
 
-  // 主角永远在正中心
+  // 主角的绘制也进行混合
+  let ppx1 = w / 2;
+  let ppy1 = h / 2;
+  let ppx2 = P.x * sx;
+  let ppy2 = P.y * sy;
+
+  let ppx = ppx1 * (1 - blend) + ppx2 * blend;
+  let ppy = ppy1 * (1 - blend) + ppy2 * blend;
+
   mmCtx.fillStyle = '#4dabf7';
   mmCtx.beginPath();
-  mmCtx.arc(w/2, h/2, dotR, 0, 7);
+  mmCtx.arc(ppx, ppy, dotR, 0, 7);
   mmCtx.fill();
 }
 
 function loop() {
-  // 极致的平滑插值
   let lerpSpeed = 0.08;
   currentX += (targetX - currentX) * lerpSpeed;
   currentY += (targetY - currentY) * lerpSpeed;
   currentSize += (targetSize - currentSize) * lerpSpeed;
   currentView += (targetView - currentView) * lerpSpeed; 
 
-  // 靠近全图时强制锁定，防止无限逼近导致微小晃动
   if (targetView === WORLD && Math.abs(currentView - WORLD) < 10) {
     currentView = WORLD;
   }
