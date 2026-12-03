@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图同步缩放测试</title>
+<title>小地图逻辑完全体 (10000x10000)</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -51,13 +51,15 @@ window.addEventListener('resize', () => {
   syncMinimapSize();
 });
 
-const WORLD = 3000;
+// 世界尺寸扩大至 10000
+const WORLD = 10000;
+const MARGIN = 50;
 const P = { x: WORLD/2, y: WORLD/2, r: 16 };
 const cam = { x: P.x - W/2, y: P.y - H/2 };
 
-// 生成 50 只怪用于测试
+// 随机生成 80 只怪用于测试
 const M = [];
-for (let i = 0; i < 50; i++) {
+for (let i = 0; i < 80; i++) {
   M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
 }
 
@@ -66,9 +68,9 @@ let mapZoom = 0;
 let targetX = W - 20 - 80;
 let targetY = 20;
 let targetSize = 80;
-let targetView = 800; // 初始视野 800x800
+let targetView = 800; // 第一档是局部视野
 
-// 物理平滑变量
+// 平滑动画变量
 let currentX = targetX;
 let currentY = targetY;
 let currentSize = targetSize;
@@ -78,29 +80,33 @@ minimapContainer.addEventListener('click', () => {
   mapZoom = (mapZoom + 1) % 3;
   
   if (mapZoom === 0) {
+    // 档位0：局部视野，框小
     targetSize = 80;
     targetX = W - 20 - 80;
     targetY = 20;
-    targetView = 800; // 视野收缩
+    targetView = 800; 
   } else if (mapZoom === 1) {
+    // 档位1：全图视野，原地变大
     targetSize = 140;
     targetX = W - 20 - 140;
     targetY = 20;
-    targetView = 2000; // 视野中等
+    targetView = WORLD; // 视野瞬间变全图，让红线出现
   } else {
+    // 档位2：全图视野，飞到中间
     targetSize = 260;
     targetX = W/2 - 130;
     targetY = H/2 - 130;
-    targetView = WORLD; // 视野全开
+    targetView = WORLD; 
   }
 });
 
+// 拖拽主画面移动主角
 let touchStartX = 0, touchStartY = 0, isDragging = false;
 cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
 cvs.addEventListener('touchmove', e => {
   if (!isDragging) return;
-  P.x += (e.touches[0].clientX - touchStartX) * 1.5;
-  P.y += (e.touches[0].clientY - touchStartY) * 1.5;
+  P.x += (e.touches[0].clientX - touchStartX) * 4.0;
+  P.y += (e.touches[0].clientY - touchStartY) * 4.0;
   touchStartX = e.touches[0].clientX;
   touchStartY = e.touches[0].clientY;
   e.preventDefault();
@@ -112,8 +118,10 @@ function drawMinimap() {
   const h = minimapCanvas.height / dpr;
   if (w < 2 || h < 2) return;
   
-  // 核心逻辑：视野半径直接等于“平滑过渡的 currentView”
   let viewRadius = currentView / 2; 
+
+  // 判断是否为局部模式（档位0）
+  let isLocal = (mapZoom === 0);
 
   const sx = w / (viewRadius * 2);
   const sy = h / (viewRadius * 2);
@@ -123,31 +131,70 @@ function drawMinimap() {
   mmCtx.fillRect(0, 0, w, h);
 
   const dotR = 2;
+
+  if (!isLocal) {
+    // 全图模式：先画红色的世界边界
+    mmCtx.strokeStyle = '#ff4444';
+    mmCtx.lineWidth = 1.5;
+    mmCtx.beginPath();
+    mmCtx.rect(MARGIN * sx, MARGIN * sy, (WORLD - MARGIN * 2) * sx, (WORLD - MARGIN * 2) * sy);
+    mmCtx.stroke();
+  }
+
+  // 画怪物红点
   M.forEach(m => {
-    // 视野裁剪
-    if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+    // 局部模式：只画视野内的怪；全图模式：画所有怪
+    if (isLocal) {
+      if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+    }
+    
     mmCtx.fillStyle = '#f44';
     mmCtx.beginPath();
-    let px = (m.x - P.x + viewRadius) * sx;
-    let py = (m.y - P.y + viewRadius) * sy;
+    let px, py;
+    if (isLocal) {
+      // 局部模式：主角居中
+      px = (m.x - P.x + viewRadius) * sx;
+      py = (m.y - P.y + viewRadius) * sy;
+    } else {
+      // 全图模式：按真实坐标比例画
+      px = m.x * sx;
+      py = m.y * sy;
+    }
     mmCtx.arc(px, py, dotR, 0, 7);
     mmCtx.fill();
   });
 
-  // 主角永远在正中心
+  // 画主角蓝点
   mmCtx.fillStyle = '#4dabf7';
   mmCtx.beginPath();
-  mmCtx.arc(w/2, h/2, dotR, 0, 7);
+  let ppx, ppy;
+  if (isLocal) {
+    // 局部模式：主角永远在正中心
+    ppx = w / 2;
+    ppy = h / 2;
+  } else {
+    // 全图模式：主角在真实坐标位置
+    ppx = P.x * sx;
+    ppy = P.y * sy;
+  }
+  mmCtx.arc(ppx, ppy, dotR, 0, 7);
   mmCtx.fill();
 }
 
 function loop() {
-  // 物理插值，确保位置、大小、视野同步平滑
   let lerpSpeed = 0.12;
+  
+  // 平滑处理位置和大小
   currentX += (targetX - currentX) * lerpSpeed;
   currentY += (targetY - currentY) * lerpSpeed;
   currentSize += (targetSize - currentSize) * lerpSpeed;
-  currentView += (targetView - currentView) * lerpSpeed; // 视野同步插值
+  
+  // 对于视野，如果是进入全图，直接瞬间拉满，防止飞行过程中坐标错乱
+  if (mapZoom === 0) {
+    currentView += (800 - currentView) * lerpSpeed;
+  } else {
+    currentView = WORLD;
+  }
 
   minimapContainer.style.left = currentX + 'px';
   minimapContainer.style.top = currentY + 'px';
@@ -159,6 +206,7 @@ function loop() {
     syncMinimapSize();
   }
 
+  // 主画面相机
   cam.x = P.x - W / 2;
   cam.y = P.y - H / 2;
 
@@ -168,10 +216,12 @@ function loop() {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   
+  // 主画面世界边界
   ctx.strokeStyle = '#ff4444';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 0, WORLD, WORLD);
+  ctx.lineWidth = 4;
+  ctx.strokeRect(MARGIN, MARGIN, WORLD - MARGIN * 2, WORLD - MARGIN * 2);
 
+  // 画怪
   M.forEach(m => {
     ctx.beginPath();
     ctx.arc(m.x, m.y, m.r, 0, 7);
@@ -179,6 +229,7 @@ function loop() {
     ctx.fill();
   });
 
+  // 画主角
   ctx.beginPath();
   ctx.arc(P.x, P.y, P.r, 0, 7);
   ctx.fillStyle = '#4dabf7';
@@ -186,6 +237,7 @@ function loop() {
 
   ctx.restore();
 
+  // 画小地图
   drawMinimap();
 
   requestAnimationFrame(loop);
