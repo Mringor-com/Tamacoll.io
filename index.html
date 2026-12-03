@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图最终稳定版</title>
+<title>小地图最终完美版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -51,7 +51,6 @@ window.addEventListener('resize', () => {
   syncMinimapSize();
 });
 
-// 1. 世界范围改为 10000
 const WORLD = 10000;
 const P = { x: WORLD/2, y: WORLD/2, r: 16 };
 const cam = { x: P.x - W/2, y: P.y - H/2 };
@@ -65,7 +64,7 @@ let mapZoom = 0;
 let targetX = W - 20 - 80;
 let targetY = 20;
 let targetSize = 80;
-let targetView = 1000; // 2. 第一档 1000x1000
+let targetView = 1000; 
 
 let currentX = targetX;
 let currentY = targetY;
@@ -81,13 +80,11 @@ minimapContainer.addEventListener('click', () => {
     targetY = 20;
     targetView = 1000; 
   } else if (mapZoom === 1) {
-    // 3. 第二档：改为全局模式
     targetSize = 140;
     targetX = W - 20 - 140;
     targetY = 20;
     targetView = WORLD; 
   } else {
-    // 3. 第三档：依然是全局模式，但飞到中间
     targetSize = 260;
     targetX = W/2 - 130;
     targetY = H/2 - 130;
@@ -120,28 +117,31 @@ function drawMinimap() {
   mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
   mmCtx.fillRect(0, 0, w, h);
 
-  const dotR = 1.8; // 4. 锁死大小
+  const dotR = 1.8; // 定死大小
   
-  // 判断是否处于全图模式
+  // 判断是否处于全图模式（只要视野接近全图，就锁死坐标系）
   let isGlobal = (currentView >= WORLD - 10);
 
   M.forEach(m => {
     let px, py;
+    
     if (isGlobal) {
-      // 全局模式：按真实坐标算，主角不再在中间，而是真实位置
+      // 全局：使用真实坐标映射
       px = m.x * sx;
       py = m.y * sy;
     } else {
-      // 局部模式：裁剪视野，主角在中间
-      if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+      // 局部：使用相对坐标映射
       px = (m.x - P.x + viewRadius) * sx;
       py = (m.y - P.y + viewRadius) * sy;
     }
     
-    mmCtx.fillStyle = '#f44';
-    mmCtx.beginPath();
-    mmCtx.arc(px, py, dotR, 0, 7);
-    mmCtx.fill();
+    // 绝对不裁剪，只要在画布附近（防止画太远导致卡顿），直接画，让外框去切
+    if (px > -50 && px < w + 50 && py > -50 && py < h + 50) {
+      mmCtx.fillStyle = '#f44';
+      mmCtx.beginPath();
+      mmCtx.arc(px, py, dotR, 0, 7);
+      mmCtx.fill();
+    }
   });
 
   // 画主角
@@ -166,8 +166,8 @@ function loop() {
   currentSize += (targetSize - currentSize) * lerpSpeed;
   currentView += (targetView - currentView) * lerpSpeed; 
 
-  // 强制锁死：当接近全图时，直接赋值，防止边缘算错
-  if (targetView === WORLD && Math.abs(currentView - WORLD) < 10) {
+  // 核心修复1：当视野拉满时，强制瞬间赋值，防止坐标换算边缘出 Bug 导致抖动
+  if (targetView === WORLD && Math.abs(currentView - WORLD) < 15) {
     currentView = WORLD;
   }
 
@@ -190,7 +190,6 @@ function loop() {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   
-  // 主画面边界（小地图里没有画）
   ctx.strokeStyle = '#ff4444';
   ctx.lineWidth = 2;
   ctx.strokeRect(0, 0, WORLD, WORLD);
