@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极小地图 (无闪无跳)</title>
+<title>小地图同步缩放测试</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -51,26 +51,24 @@ window.addEventListener('resize', () => {
   syncMinimapSize();
 });
 
-const WORLD = 10000;
-const P = { x: 2000, y: 8000, r: 16 }; // 故意把主角放在左下角测试
+const WORLD = 3000;
+const P = { x: WORLD/2, y: WORLD/2, r: 16 };
 const cam = { x: P.x - W/2, y: P.y - H/2 };
 
+// 生成 50 只怪用于测试
 const M = [];
-for (let i = 0; i < 100; i++) {
-  if (i < 10) {
-    M.push({ x: 10, y: 10 + i*1000, r: 15 }); // 边缘怪
-  } else {
-    M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
-  }
+for (let i = 0; i < 50; i++) {
+  M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
 }
 
+// 小地图状态
 let mapZoom = 0;
 let targetX = W - 20 - 80;
 let targetY = 20;
 let targetSize = 80;
-let targetView = 1000; 
+let targetView = 800; // 初始视野 800x800
 
-// 核心：所有当前物理变量都在这里
+// 物理平滑变量
 let currentX = targetX;
 let currentY = targetY;
 let currentSize = targetSize;
@@ -83,17 +81,17 @@ minimapContainer.addEventListener('click', () => {
     targetSize = 80;
     targetX = W - 20 - 80;
     targetY = 20;
-    targetView = 1000; 
+    targetView = 800; // 视野收缩
   } else if (mapZoom === 1) {
     targetSize = 140;
     targetX = W - 20 - 140;
     targetY = 20;
-    targetView = WORLD; 
+    targetView = 2000; // 视野中等
   } else {
     targetSize = 260;
     targetX = W/2 - 130;
     targetY = H/2 - 130;
-    targetView = WORLD; 
+    targetView = WORLD; // 视野全开
   }
 });
 
@@ -101,8 +99,8 @@ let touchStartX = 0, touchStartY = 0, isDragging = false;
 cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
 cvs.addEventListener('touchmove', e => {
   if (!isDragging) return;
-  P.x += (e.touches[0].clientX - touchStartX) * 4.0;
-  P.y += (e.touches[0].clientY - touchStartY) * 4.0;
+  P.x += (e.touches[0].clientX - touchStartX) * 1.5;
+  P.y += (e.touches[0].clientY - touchStartY) * 1.5;
   touchStartX = e.touches[0].clientX;
   touchStartY = e.touches[0].clientY;
   e.preventDefault();
@@ -113,69 +111,43 @@ function drawMinimap() {
   const w = minimapCanvas.width / dpr;
   const h = minimapCanvas.height / dpr;
   if (w < 2 || h < 2) return;
+  
+  // 核心逻辑：视野半径直接等于“平滑过渡的 currentView”
+  let viewRadius = currentView / 2; 
 
-  let viewRadius = currentView / 2;
-  let sx = w / (viewRadius * 2);
-  let sy = h / (viewRadius * 2);
+  const sx = w / (viewRadius * 2);
+  const sy = h / (viewRadius * 2);
 
   mmCtx.clearRect(0, 0, w, h);
   mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
   mmCtx.fillRect(0, 0, w, h);
 
-  const dotR = 1.8;
-
-  // 核心修复1：无论哪个档位，统统使用“全图真实坐标”计算，只是在渲染时进行相对偏移
-  // 这样可以保证视野变大的瞬间，红点不会因为坐标系突变而闪现。
+  const dotR = 2;
   M.forEach(m => {
-    let px, py;
-    
-    if (currentView >= WORLD - 10) {
-      // 全图模式：直接按真实比例画
-      px = m.x * sx;
-      py = m.y * sy;
-    } else {
-      // 局部模式：计算相对主角的位置
-      // 为了防止闪现，边缘判定多给一点容差，画的时候外面有 overflow 裁剪
-      px = (m.x - P.x + viewRadius) * sx;
-      py = (m.y - P.y + viewRadius) * sy;
-    }
-
-    // 只要在画布周围 50 像素以内，都可以画（防止边界点被瞬间切掉）
-    if (px > -50 && px < w + 50 && py > -50 && py < h + 50) {
-      mmCtx.fillStyle = '#f44';
-      mmCtx.beginPath();
-      mmCtx.arc(px, py, dotR, 0, 7);
-      mmCtx.fill();
-    }
+    // 视野裁剪
+    if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+    mmCtx.fillStyle = '#f44';
+    mmCtx.beginPath();
+    let px = (m.x - P.x + viewRadius) * sx;
+    let py = (m.y - P.y + viewRadius) * sy;
+    mmCtx.arc(px, py, dotR, 0, 7);
+    mmCtx.fill();
   });
 
-  // 画主角
+  // 主角永远在正中心
   mmCtx.fillStyle = '#4dabf7';
   mmCtx.beginPath();
-  let ppx, ppy;
-  if (currentView >= WORLD - 10) {
-    ppx = P.x * sx;
-    ppy = P.y * sy;
-  } else {
-    ppx = w / 2;
-    ppy = h / 2;
-  }
-  mmCtx.arc(ppx, ppy, dotR, 0, 7);
+  mmCtx.arc(w/2, h/2, dotR, 0, 7);
   mmCtx.fill();
 }
 
 function loop() {
-  // 纯物理平滑过渡
-  let lerpSpeed = 0.1;
+  // 物理插值，确保位置、大小、视野同步平滑
+  let lerpSpeed = 0.12;
   currentX += (targetX - currentX) * lerpSpeed;
   currentY += (targetY - currentY) * lerpSpeed;
   currentSize += (targetSize - currentSize) * lerpSpeed;
-  
-  // 视野平滑
-  currentView += (targetView - currentView) * lerpSpeed;
-
-  // 强制判断：当视野极接近全图时，强制拉满，避免边缘畸变
-  if (Math.abs(currentView - WORLD) < 5) currentView = WORLD;
+  currentView += (targetView - currentView) * lerpSpeed; // 视野同步插值
 
   minimapContainer.style.left = currentX + 'px';
   minimapContainer.style.top = currentY + 'px';
@@ -183,7 +155,6 @@ function loop() {
   minimapContainer.style.height = currentSize + 'px';
   minimapContainer.style.right = 'auto';
 
-  // 修改内部 Canvas 尺寸（这里用同比例，确保不模糊）
   if (Math.abs(minimapCanvas.width - currentSize * dpr) > 2) {
     syncMinimapSize();
   }
@@ -196,6 +167,10 @@ function loop() {
   
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
+  
+  ctx.strokeStyle = '#ff4444';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(0, 0, WORLD, WORLD);
 
   M.forEach(m => {
     ctx.beginPath();
