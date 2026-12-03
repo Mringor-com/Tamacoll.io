@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图最终完美版</title>
+<title>小地图摄像机推拉版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -52,7 +52,7 @@ window.addEventListener('resize', () => {
 });
 
 const WORLD = 10000;
-const P = { x: WORLD/2, y: WORLD/2, r: 16 };
+const P = { x: 2000, y: 8000, r: 16 }; // 故意放在左下角测试
 const cam = { x: P.x - W/2, y: P.y - H/2 };
 
 const M = [];
@@ -66,6 +66,7 @@ let targetY = 20;
 let targetSize = 80;
 let targetView = 1000; 
 
+// 平滑变量
 let currentX = targetX;
 let currentY = targetY;
 let currentSize = targetSize;
@@ -110,6 +111,11 @@ function drawMinimap() {
   if (w < 2 || h < 2) return;
   
   let viewRadius = currentView / 2; 
+  
+  // 纯摄像机镜头逻辑：始终以主角为圆心
+  const centerX = P.x;
+  const centerY = P.y;
+
   const sx = w / (viewRadius * 2);
   const sy = h / (viewRadius * 2);
 
@@ -117,26 +123,15 @@ function drawMinimap() {
   mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
   mmCtx.fillRect(0, 0, w, h);
 
-  const dotR = 1.8; // 定死大小
-  
-  // 判断是否处于全图模式（只要视野接近全图，就锁死坐标系）
-  let isGlobal = (currentView >= WORLD - 10);
+  const dotR = 1.8; 
 
   M.forEach(m => {
-    let px, py;
+    // 统一公式：相对主角的偏移量乘以缩放比例
+    let px = (m.x - centerX) * sx + w / 2;
+    let py = (m.y - centerY) * sy + h / 2;
     
-    if (isGlobal) {
-      // 全局：使用真实坐标映射
-      px = m.x * sx;
-      py = m.y * sy;
-    } else {
-      // 局部：使用相对坐标映射
-      px = (m.x - P.x + viewRadius) * sx;
-      py = (m.y - P.y + viewRadius) * sy;
-    }
-    
-    // 绝对不裁剪，只要在画布附近（防止画太远导致卡顿），直接画，让外框去切
-    if (px > -50 && px < w + 50 && py > -50 && py < h + 50) {
+    // 不裁剪边缘，让点自然滑出框外，靠容器 overflow 裁剪
+    if (px > -20 && px < w + 20 && py > -20 && py < h + 20) {
       mmCtx.fillStyle = '#f44';
       mmCtx.beginPath();
       mmCtx.arc(px, py, dotR, 0, 7);
@@ -144,30 +139,23 @@ function drawMinimap() {
     }
   });
 
-  // 画主角
+  // 主角永远在正中心
   mmCtx.fillStyle = '#4dabf7';
   mmCtx.beginPath();
-  let ppx, ppy;
-  if (isGlobal) {
-    ppx = P.x * sx;
-    ppy = P.y * sy;
-  } else {
-    ppx = w/2;
-    ppy = h/2;
-  }
-  mmCtx.arc(ppx, ppy, dotR, 0, 7);
+  mmCtx.arc(w/2, h/2, dotR, 0, 7);
   mmCtx.fill();
 }
 
 function loop() {
-  let lerpSpeed = 0.12;
+  // 极致的平滑插值
+  let lerpSpeed = 0.08;
   currentX += (targetX - currentX) * lerpSpeed;
   currentY += (targetY - currentY) * lerpSpeed;
   currentSize += (targetSize - currentSize) * lerpSpeed;
   currentView += (targetView - currentView) * lerpSpeed; 
 
-  // 核心修复1：当视野拉满时，强制瞬间赋值，防止坐标换算边缘出 Bug 导致抖动
-  if (targetView === WORLD && Math.abs(currentView - WORLD) < 15) {
+  // 靠近全图时强制锁定，防止无限逼近导致微小晃动
+  if (targetView === WORLD && Math.abs(currentView - WORLD) < 10) {
     currentView = WORLD;
   }
 
