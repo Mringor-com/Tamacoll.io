@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图同步缩放测试</title>
+<title>小地图最终稳定版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -51,24 +51,22 @@ window.addEventListener('resize', () => {
   syncMinimapSize();
 });
 
-const WORLD = 3000;
+// 1. 世界范围改为 10000
+const WORLD = 10000;
 const P = { x: WORLD/2, y: WORLD/2, r: 16 };
 const cam = { x: P.x - W/2, y: P.y - H/2 };
 
-// 生成 50 只怪用于测试
 const M = [];
-for (let i = 0; i < 50; i++) {
+for (let i = 0; i < 100; i++) {
   M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
 }
 
-// 小地图状态
 let mapZoom = 0;
 let targetX = W - 20 - 80;
 let targetY = 20;
 let targetSize = 80;
-let targetView = 800; // 初始视野 800x800
+let targetView = 1000; // 2. 第一档 1000x1000
 
-// 物理平滑变量
 let currentX = targetX;
 let currentY = targetY;
 let currentSize = targetSize;
@@ -81,17 +79,19 @@ minimapContainer.addEventListener('click', () => {
     targetSize = 80;
     targetX = W - 20 - 80;
     targetY = 20;
-    targetView = 800; // 视野收缩
+    targetView = 1000; 
   } else if (mapZoom === 1) {
+    // 3. 第二档：改为全局模式
     targetSize = 140;
     targetX = W - 20 - 140;
     targetY = 20;
-    targetView = 2000; // 视野中等
+    targetView = WORLD; 
   } else {
+    // 3. 第三档：依然是全局模式，但飞到中间
     targetSize = 260;
     targetX = W/2 - 130;
     targetY = H/2 - 130;
-    targetView = WORLD; // 视野全开
+    targetView = WORLD; 
   }
 });
 
@@ -112,9 +112,7 @@ function drawMinimap() {
   const h = minimapCanvas.height / dpr;
   if (w < 2 || h < 2) return;
   
-  // 核心逻辑：视野半径直接等于“平滑过渡的 currentView”
   let viewRadius = currentView / 2; 
-
   const sx = w / (viewRadius * 2);
   const sy = h / (viewRadius * 2);
 
@@ -122,32 +120,56 @@ function drawMinimap() {
   mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
   mmCtx.fillRect(0, 0, w, h);
 
-  const dotR = 2;
+  const dotR = 1.8; // 4. 锁死大小
+  
+  // 判断是否处于全图模式
+  let isGlobal = (currentView >= WORLD - 10);
+
   M.forEach(m => {
-    // 视野裁剪
-    if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+    let px, py;
+    if (isGlobal) {
+      // 全局模式：按真实坐标算，主角不再在中间，而是真实位置
+      px = m.x * sx;
+      py = m.y * sy;
+    } else {
+      // 局部模式：裁剪视野，主角在中间
+      if (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius) return;
+      px = (m.x - P.x + viewRadius) * sx;
+      py = (m.y - P.y + viewRadius) * sy;
+    }
+    
     mmCtx.fillStyle = '#f44';
     mmCtx.beginPath();
-    let px = (m.x - P.x + viewRadius) * sx;
-    let py = (m.y - P.y + viewRadius) * sy;
     mmCtx.arc(px, py, dotR, 0, 7);
     mmCtx.fill();
   });
 
-  // 主角永远在正中心
+  // 画主角
   mmCtx.fillStyle = '#4dabf7';
   mmCtx.beginPath();
-  mmCtx.arc(w/2, h/2, dotR, 0, 7);
+  let ppx, ppy;
+  if (isGlobal) {
+    ppx = P.x * sx;
+    ppy = P.y * sy;
+  } else {
+    ppx = w/2;
+    ppy = h/2;
+  }
+  mmCtx.arc(ppx, ppy, dotR, 0, 7);
   mmCtx.fill();
 }
 
 function loop() {
-  // 物理插值，确保位置、大小、视野同步平滑
   let lerpSpeed = 0.12;
   currentX += (targetX - currentX) * lerpSpeed;
   currentY += (targetY - currentY) * lerpSpeed;
   currentSize += (targetSize - currentSize) * lerpSpeed;
-  currentView += (targetView - currentView) * lerpSpeed; // 视野同步插值
+  currentView += (targetView - currentView) * lerpSpeed; 
+
+  // 强制锁死：当接近全图时，直接赋值，防止边缘算错
+  if (targetView === WORLD && Math.abs(currentView - WORLD) < 10) {
+    currentView = WORLD;
+  }
 
   minimapContainer.style.left = currentX + 'px';
   minimapContainer.style.top = currentY + 'px';
@@ -168,6 +190,7 @@ function loop() {
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   
+  // 主画面边界（小地图里没有画）
   ctx.strokeStyle = '#ff4444';
   ctx.lineWidth = 2;
   ctx.strokeRect(0, 0, WORLD, WORLD);
