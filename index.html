@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>完美小地图（定点点大小+平滑视野）</title>
+<title>完美小地图（1.8定点点+丝滑散开+边界显示）</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -55,10 +55,15 @@ const WORLD = 10000;
 const P = { x: WORLD/2, y: WORLD/2, r: 16 };
 const cam = { x: P.x - W/2, y: P.y - H/2 };
 
-// 生成测试怪
+// 生成测试怪（特意在边界生成几只用于测试）
 const M = [];
 for (let i = 0; i < 100; i++) {
-  M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
+  if (i < 5) {
+    // 边缘怪
+    M.push({ x: 10, y: 10 + i*2000, r: 15 });
+  } else {
+    M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
+  }
 }
 
 // 小地图状态
@@ -66,9 +71,8 @@ let mapZoom = 0;
 let targetX = W - 20 - 80;
 let targetY = 20;
 let targetSize = 80;
-let targetView = 1000; // 初始局部视野
+let targetView = 1000; 
 
-// 平滑动画变量
 let currentX = targetX;
 let currentY = targetY;
 let currentSize = targetSize;
@@ -112,8 +116,7 @@ function drawMinimap() {
   const h = minimapCanvas.height / dpr;
   if (w < 2 || h < 2) return;
 
-  // 判断是否在局部视野模式
-  let isLocal = (currentView < WORLD);
+  let isLocal = (currentView < WORLD - 10);
   let viewRadius = currentView / 2;
 
   const sx = w / (viewRadius * 2);
@@ -123,26 +126,24 @@ function drawMinimap() {
   mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
   mmCtx.fillRect(0, 0, w, h);
 
-  // 固定大小的圆点
-  const dotR = 2.5;
+  const dotR = 1.8; // 改为 1.8
 
   // 画怪物红点
   M.forEach(m => {
-    // 局部视野下的剔除
-    if (isLocal && (Math.abs(m.x - P.x) > viewRadius || Math.abs(m.y - P.y) > viewRadius)) return;
+    // 核心修复：放宽裁剪范围，把圆点半径也算进去，只要挨着边就画
+    if (isLocal && (Math.abs(m.x - P.x) > viewRadius + dotR || Math.abs(m.y - P.y) > viewRadius + dotR)) return;
     
     mmCtx.fillStyle = '#f44';
     mmCtx.beginPath();
     let px, py;
     if (isLocal) {
-      // 局部：主角锁死在中心
       px = (m.x - P.x + viewRadius) * sx;
       py = (m.y - P.y + viewRadius) * sy;
     } else {
-      // 全图：真实世界比例
       px = m.x * sx;
       py = m.y * sy;
     }
+    // 直接画，即使超出 Canvas 的 [0, w] 范围，也会因为容器的 overflow: hidden 被裁一半显示
     mmCtx.arc(px, py, dotR, 0, 7);
     mmCtx.fill();
   });
@@ -163,11 +164,12 @@ function drawMinimap() {
 }
 
 function loop() {
-  // 纯物理平滑过渡
   let lerpSpeed = 0.1;
   currentX += (targetX - currentX) * lerpSpeed;
   currentY += (targetY - currentY) * lerpSpeed;
   currentSize += (targetSize - currentSize) * lerpSpeed;
+  
+  // 视野平滑
   currentView += (targetView - currentView) * lerpSpeed;
 
   minimapContainer.style.left = currentX + 'px';
