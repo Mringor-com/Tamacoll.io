@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>花瓣游戏</title>
 <style>
-* { -webkit-tap-highlight-color: transparent; }
+* {
+  -webkit-tap-highlight-color: transparent;
+}
 body {
   margin: 0;
   overflow: hidden;
@@ -25,13 +27,9 @@ canvas { display: block; }
   z-index: 10;
   border-radius: 50%;
   border: 2px solid rgba(255,255,255,.5);
-  transition: transform .12s ease, opacity .18s ease;
+  transition: transform .18s ease, opacity .18s ease;
 }
-.ui-btn .label {
-  transition: opacity 1.4s ease;
-  opacity: 1;
-}
-.ui-btn.pressed { transform: scale(.94); }
+.ui-btn:active { transform: scale(.95); }
 #btnA { width: 70px; height: 70px; bottom: 120px; right: 30px; font-size: 28px; }
 #btnB { width: 70px; height: 70px; bottom: 30px; right: 120px; font-size: 28px; }
 #btnSettings {
@@ -62,13 +60,7 @@ canvas { display: block; }
   overflow: hidden;
   z-index: 50;
   background: #000;
-  transition: width .3s cubic-bezier(.25,.8,.3,1),
-              height .3s cubic-bezier(.25,.8,.3,1),
-              top .3s cubic-bezier(.25,.8,.3,1),
-              left .3s cubic-bezier(.25,.8,.3,1),
-              right .3s cubic-bezier(.25,.8,.3,1),
-              transform .3s cubic-bezier(.25,.8,.3,1),
-              opacity .18s ease;
+  transition: width .25s ease, height .25s ease, top .25s ease, left .25s ease, right .25s ease, transform .18s ease, opacity .18s ease;
 }
 #minimapCanvas { width: 100%; height: 100%; display: block; }
 .panel {
@@ -101,9 +93,11 @@ canvas { display: block; }
   align-items: center;
   font-size: 15px;
   width: 100%;
-  gap: 10px;
+  gap: 15px;
 }
-.setting-row > span { white-space: nowrap; }
+.setting-row > span {
+  white-space: nowrap;
+}
 .setting-row button {
   padding: 8px 12px;
   border-radius: 10px;
@@ -112,29 +106,15 @@ canvas { display: block; }
   color: #fff;
   font-weight: bold;
   cursor: pointer;
-  min-width: 70px;
+  min-width: 80px;
   transition: .2s;
 }
 .setting-row button:active { transform: scale(.95); }
-
-/* 滑块变短，更加圆滑 */
 .setting-row input[type="range"] {
-  flex: 0 0 100px;
-  margin: 0 6px;
+  flex: 1;
+  margin: 0 10px;
   accent-color: #4dabf7;
-  height: 6px;
-  border-radius: 3px;
-  -webkit-appearance: none;
-  background: rgba(255,255,255,0.2);
 }
-.setting-row input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #4dabf7;
-}
-
 .pct-value {
   cursor: pointer;
   color: #4dabf7;
@@ -191,13 +171,20 @@ canvas { display: block; }
   padding-bottom: 5px;
   margin-bottom: 10px;
 }
-.dynamic-inner { transition: opacity .18s ease; }
-.dynamic-inner.fade { opacity: 0; }
-
-/* 去掉外面包的，让按钮直接属于面板 */
+.dynamic-inner {
+  transition: opacity .18s ease;
+}
+.dynamic-inner.fade {
+  opacity: 0;
+}
+#exitWrap {
+  margin-top: 10px;
+  padding: 6px;
+  border: 2px solid rgba(255,107,157,.6);
+  border-radius: 14px;
+}
 #exitLayoutMode {
   width: 100%;
-  margin-top: 10px;
   padding: 10px;
   border-radius: 10px;
   border: none;
@@ -214,8 +201,8 @@ canvas { display: block; }
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="btnA" class="ui-btn"><span class="label">A</span></div>
-<div id="btnB" class="ui-btn"><span class="label">B</span></div>
+<div id="btnA" class="ui-btn">A</div>
+<div id="btnB" class="ui-btn">B</div>
 <div id="btnSettings">⚙️</div>
 <div id="minimapContainer"><canvas id="minimapCanvas"></canvas></div>
 <div id="settingsPanel" class="panel">
@@ -234,7 +221,9 @@ canvas { display: block; }
   <div class="panel-content" id="layoutContent">
     <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
     <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
-    <button id="exitLayoutMode">保存并退出</button>
+    <div id="exitWrap">
+      <button id="exitLayoutMode">保存并退出</button>
+    </div>
   </div>
 </div>
 <script>
@@ -270,19 +259,19 @@ let settings = {
   showUI: true,
   arrowStyle: 1,
   avatarCfg: { size: 1, alpha: 1 },
-  hpBarCfg: { size: 1, alpha: 1, showNumber: true, showDmg: true },
+  hpBarCfg: { size: 1, alpha: 1, showNumber: true },
   joyCfg: { size: 1, alpha: 1, showHead: true },
   btnACfg: { size: 1, alpha: 1 },
   btnBCfg: { size: 1, alpha: 1 },
-  monstCfg: { alpha: 1, showHpBar: true, showHpNum: true, showDmg: true },
-  pPreviewCfg: { alpha: 1, showHpBar: true, showHpNum: true, showDmg: true },
+  monstCfg: { alpha: 1, showHpBar: true, showHpNum: true },
   gearCfg: { size: 1, alpha: 1 },
-  mapCfg: { size: 1, alpha: 1, expandDir: 'rightbottom' }
+  mapCfg: { size: 1, alpha: 1 }
 };
 
+// 可拖拽 UI 位置（自定义键位里拖，退出后保留）
 const uiPos = {
   avatar: { x: 60, y: 60 },
-  hpBar: { x: 160, y: 60 },
+  hpBar: { x: 90, y: 60 },
   joy: { x: 100, y: null }
 };
 
@@ -292,7 +281,10 @@ const cur = {
   hpSize: 1, hpAlpha: 1
 };
 
-const hl = { avatar: 0, hpBar: 0, joy: 0, fakeMonster: 0, pPreview: 0, pPreviewHp: 0 };
+// 高亮淡入淡出
+const hl = {
+  avatar: 0, hpBar: 0, joy: 0, fakeMonster: 0
+};
 let hlTarget = null;
 
 const btnA = document.getElementById('btnA');
@@ -303,16 +295,13 @@ const layoutPanel = document.getElementById('layoutPanel');
 const dynamicSettings = document.getElementById('dynamicSettings');
 
 function animatePanelHeight() {
-  const content = layoutPanel.querySelector('.panel-content');
-  if (layoutPanel.classList.contains('collapsed')) {
-    layoutPanel.style.height = '60px';
-  } else {
-    const target = content.scrollHeight + 40;
-    layoutPanel.style.height = target + 'px';
-  }
+  const target = layoutPanel.querySelector('.panel-content').scrollHeight + 30;
+  layoutPanel.style.height = target + 'px';
 }
 
-function openSettingsPanel() { settingsPanel.classList.add('show'); }
+function openSettingsPanel() {
+  settingsPanel.classList.add('show');
+}
 function closeSettingsPanel() {
   settingsPanel.classList.remove('show');
   applyScreenOrientation();
@@ -380,12 +369,6 @@ document.getElementById('exitLayoutMode').onclick = () => {
 document.getElementById('toggleCollapse').onclick = () => {
   layoutPanel.classList.toggle('collapsed');
   document.getElementById('toggleCollapse').innerText = layoutPanel.classList.contains('collapsed') ? '▲' : '▼';
-  const content = layoutPanel.querySelector('.panel-content');
-  if (layoutPanel.classList.contains('collapsed')) {
-    content.style.opacity = '0';
-  } else {
-    setTimeout(() => { content.style.opacity = '1'; }, 50);
-  }
   animatePanelHeight();
 };
 
@@ -411,6 +394,7 @@ window.addEventListener('touchmove', e => {
 }, { passive: false });
 window.addEventListener('touchend', () => isDraggingPanel = false);
 
+// 滑块：百分比与标签同一行，点百分比可精确输入
 function buildSlider(label, val, min, max, cb) {
   let div = document.createElement('div');
   div.className = 'setting-row';
@@ -437,7 +421,7 @@ function buildSlider(label, val, min, max, cb) {
 
   pct.onclick = () => {
     let curVal = Math.round(parseFloat(input.value) * 100);
-    let s = prompt('输入百分比 (' + Math.round(min * 100) + ' ~ ' + Math.round(max * 100) + ')', curVal);
+    let s = prompt('输入百分比 (50 ~ ' + Math.round(max * 100) + ')', curVal);
     if (s === null) return;
     let n = parseFloat(s);
     if (isNaN(n)) return;
@@ -446,25 +430,6 @@ function buildSlider(label, val, min, max, cb) {
     pct.innerText = Math.round(n * 100) + '%';
     cb(n);
   };
-  return div;
-}
-
-function buildExpandDirRow() {
-  let div = document.createElement('div');
-  div.className = 'setting-row';
-  let span = document.createElement('span');
-  span.innerText = '第一次放大方向';
-  div.appendChild(span);
-  let btn = document.createElement('button');
-  const dirNames = { lefttop: '左上', righttop: '右上', leftbottom: '左下', rightbottom: '右下' };
-  btn.innerText = dirNames[settings.mapCfg.expandDir];
-  btn.onclick = () => {
-    const order = ['lefttop', 'righttop', 'leftbottom', 'rightbottom'];
-    let i = order.indexOf(settings.mapCfg.expandDir);
-    settings.mapCfg.expandDir = order[(i + 1) % 4];
-    btn.innerText = dirNames[settings.mapCfg.expandDir];
-  };
-  div.appendChild(btn);
   return div;
 }
 
@@ -504,12 +469,20 @@ function selectUIElement(target) {
         btn.innerText = '小球: ' + (settings.joyCfg.showHead ? '显示' : '隐藏');
       };
       dynamicSettings.appendChild(btn);
+      let hint = document.createElement('p');
+      hint.style.cssText = 'font-size:12px;color:#aaa;margin:0;';
+      hint.innerText = '在场景里按住摇杆可拖动位置';
+      dynamicSettings.appendChild(hint);
     });
   } else if (target === 'avatar') {
     setDynamicContent('', () => {
       dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">头像设置</h3>';
       dynamicSettings.appendChild(buildSlider('大小', settings.avatarCfg.size, .5, 1.5, v => settings.avatarCfg.size = v));
       dynamicSettings.appendChild(buildSlider('透明度', settings.avatarCfg.alpha, .1, 1, v => settings.avatarCfg.alpha = v));
+      let hint = document.createElement('p');
+      hint.style.cssText = 'font-size:12px;color:#aaa;margin:0;';
+      hint.innerText = '在场景里按住头像可拖动位置';
+      dynamicSettings.appendChild(hint);
     });
   } else if (target === 'hpBar') {
     setDynamicContent('', () => {
@@ -523,13 +496,10 @@ function selectUIElement(target) {
         btn.innerText = '血量数值: ' + (settings.hpBarCfg.showNumber ? '显示' : '隐藏');
       };
       dynamicSettings.appendChild(btn);
-      let btn2 = document.createElement('button');
-      btn2.innerText = '伤害飘字: ' + (settings.hpBarCfg.showDmg ? '显示' : '隐藏');
-      btn2.onclick = () => {
-        settings.hpBarCfg.showDmg = !settings.hpBarCfg.showDmg;
-        btn2.innerText = '伤害飘字: ' + (settings.hpBarCfg.showDmg ? '显示' : '隐藏');
-      };
-      dynamicSettings.appendChild(btn2);
+      let hint = document.createElement('p');
+      hint.style.cssText = 'font-size:12px;color:#aaa;margin:0;';
+      hint.innerText = '在场景里按住血条可拖动位置';
+      dynamicSettings.appendChild(hint);
     });
   } else if (target === 'player') {
     setDynamicContent('', () => {
@@ -542,39 +512,9 @@ function selectUIElement(target) {
       };
       dynamicSettings.appendChild(btn2);
     });
-  } else if (target === 'pPreview') {
-    setDynamicContent('', () => {
-      dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">主角预览</h3>';
-      dynamicSettings.appendChild(buildSlider('透明度', settings.pPreviewCfg.alpha, .1, 1, v => settings.pPreviewCfg.alpha = v));
-    });
-  } else if (target === 'pPreviewHp') {
-    setDynamicContent('', () => {
-      dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">主角预览血条</h3>';
-      let btn1 = document.createElement('button');
-      btn1.innerText = '显示血条: ' + (settings.pPreviewCfg.showHpBar ? '开' : '关');
-      btn1.onclick = () => {
-        settings.pPreviewCfg.showHpBar = !settings.pPreviewCfg.showHpBar;
-        btn1.innerText = '显示血条: ' + (settings.pPreviewCfg.showHpBar ? '开' : '关');
-      };
-      let btn2 = document.createElement('button');
-      btn2.innerText = '显示数值: ' + (settings.pPreviewCfg.showHpNum ? '开' : '关');
-      btn2.onclick = () => {
-        settings.pPreviewCfg.showHpNum = !settings.pPreviewCfg.showHpNum;
-        btn2.innerText = '显示数值: ' + (settings.pPreviewCfg.showHpNum ? '开' : '关');
-      };
-      let btn3 = document.createElement('button');
-      btn3.innerText = '伤害飘字: ' + (settings.pPreviewCfg.showDmg ? '开' : '关');
-      btn3.onclick = () => {
-        settings.pPreviewCfg.showDmg = !settings.pPreviewCfg.showDmg;
-        btn3.innerText = '伤害飘字: ' + (settings.pPreviewCfg.showDmg ? '开' : '关');
-      };
-      dynamicSettings.appendChild(btn1);
-      dynamicSettings.appendChild(btn2);
-      dynamicSettings.appendChild(btn3);
-    });
   } else if (target === 'fakeMonster') {
     setDynamicContent('', () => {
-      dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">假怪设置</h3>';
+      dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">假怪血条设置</h3>';
       dynamicSettings.appendChild(buildSlider('透明度', settings.monstCfg.alpha, .1, 1, v => settings.monstCfg.alpha = v));
       let btn1 = document.createElement('button');
       btn1.innerText = '显示血条: ' + (settings.monstCfg.showHpBar ? '开' : '关');
@@ -588,15 +528,8 @@ function selectUIElement(target) {
         settings.monstCfg.showHpNum = !settings.monstCfg.showHpNum;
         btn2.innerText = '显示数值: ' + (settings.monstCfg.showHpNum ? '开' : '关');
       };
-      let btn3 = document.createElement('button');
-      btn3.innerText = '伤害飘字: ' + (settings.monstCfg.showDmg ? '开' : '关');
-      btn3.onclick = () => {
-        settings.monstCfg.showDmg = !settings.monstCfg.showDmg;
-        btn3.innerText = '伤害飘字: ' + (settings.monstCfg.showDmg ? '开' : '关');
-      };
       dynamicSettings.appendChild(btn1);
       dynamicSettings.appendChild(btn2);
-      dynamicSettings.appendChild(btn3);
     });
   } else if (target === 'btnA') {
     btnA.classList.add('dragging');
@@ -625,7 +558,6 @@ function selectUIElement(target) {
       dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">小地图设置</h3>';
       dynamicSettings.appendChild(buildSlider('大小', settings.mapCfg.size, .5, 2, v => { settings.mapCfg.size = v; updateUIVisuals(); }));
       dynamicSettings.appendChild(buildSlider('透明度', settings.mapCfg.alpha, .1, 1, v => { settings.mapCfg.alpha = v; updateUIVisuals(); }));
-      dynamicSettings.appendChild(buildExpandDirRow());
     });
   }
 }
@@ -659,48 +591,25 @@ initDrag(btnB, 'btnB');
 initDrag(btnSettings, 'gear');
 initDrag(minimapContainer, 'map');
 
-const labelA = btnA.querySelector('.label');
-const labelB = btnB.querySelector('.label');
-let breathPhase = 0;
-function setPressed(el, on) {
-  if (on) el.classList.add('pressed');
-  else el.classList.remove('pressed');
-}
-btnA.addEventListener('touchstart', e => { setPressed(btnA, true); });
-btnA.addEventListener('touchend', e => { setPressed(btnA, false); });
-btnA.addEventListener('touchcancel', e => { setPressed(btnA, false); });
-btnB.addEventListener('touchstart', e => { setPressed(btnB, true); });
-btnB.addEventListener('touchend', e => { setPressed(btnB, false); });
-btnB.addEventListener('touchcancel', e => { setPressed(btnB, false); });
-
 const P = {
   x: WORLD / 2, y: WORLD / 2, r: 16,
   vx: 0, vy: 0, accel: .45, friction: .86, maxSpeed: 4,
   hp: 100, mhp: 100, displayHp: 100,
-  pts: [], n: 5, ang: 0, fl: 0, redFlash: 0,
-  arrowAlpha: 0, stillTimer: 0, arrowAngle: 0, arrowTargetAngle: 0
+  pts: [], n: 5, ang: 0, fl: 0,
+  arrowAlpha: 0, stillTimer: 0, arrowAngle: 0, arrowTargetAngle: 0,
+  wasMoving: false
 };
-function initP(n, initialCd = 0) {
+function initP(n) {
   P.pts = [];
-  for (let i = 0; i < n; i++) {
-    let isNew = (i === n - 1) && initialCd > 0;
-    P.pts.push({ o: i * (Math.PI * 2 / n), cd: isNew ? initialCd : 0, r: 10, appear: isNew ? 0 : 1, pop: 0 });
-  }
+  for (let i = 0; i < n; i++) P.pts.push({ o: i * (Math.PI * 2 / n), cd: 0, r: 10, appear: 1, pop: 0 });
 }
 initP(P.n);
 
-const M = [], D = [], DMG_TEXTS = [];
+const M = [], D = [];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const dst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 const cam = { x: P.x - W / 2, y: P.y - H / 2 };
-
-function spawnDmgText(x, y, text, color) {
-  DMG_TEXTS.push({
-    x, y, text, color,
-    alpha: 0, vy: -2, life: 1, scale: 0.5
-  });
-}
 
 function spawn() {
   let x = rnd(MARGIN + 50, MAXR - 50);
@@ -709,20 +618,17 @@ function spawn() {
   let baseSpeed = rnd(1, 1.8);
   let chaseSpeed = Math.min(rnd(1.5, 2.5), P.maxSpeed);
   M.push({
-    x, y, vx: 0, vy: 0, r: rnd(14, 22), hp: 40, mhp: 40,
+    x, y, r: rnd(14, 22), hp: 40, mhp: 40,
     sp: baseSpeed, chSp: chaseSpeed,
     c: `hsl(${rnd(0, 360)},70%,55%)`,
     fl: 0, acd: 0, ai: aiType, state: 0,
-    wanderAngle: rnd(0, 6.28),
-    appear: 0, fadeOut: 0, dying: false,
-    redFlash: 0
+    wanderAngle: rnd(0, 6.28)
   });
 }
 
 let joy = { act: false, bx: 0, by: 0, kx: 0, ky: 0, dx: 0, dy: 0, id: null, visAlpha: 0 };
 let JR = 60, KR = 30;
 let FX = 100, FY = H - 120;
-let joyFixedStill = 0;
 
 function resetJoy() {
   joy.act = false;
@@ -815,21 +721,10 @@ function loop(now) {
   cur.hpSize += (settings.hpBarCfg.size - cur.hpSize) * .2 * dt;
   cur.hpAlpha += (settings.hpBarCfg.alpha - cur.hpAlpha) * .2 * dt;
 
-  let joyTarget;
-  if (settings.joyMode === 'fixed') {
-    if (joy.act) joyFixedStill = 0;
-    else joyFixedStill += dt / 60;
-    joyTarget = (joyFixedStill >= 50) ? 0 : 1;
-  } else {
-    joyTarget = joy.act ? 1 : 0;
-  }
+  let joyTarget = joy.act ? 1 : 0;
   joy.visAlpha += (joyTarget - joy.visAlpha) * .15 * dt;
 
-  breathPhase += dt * 0.02;
-  let breath = 0.75 + 0.25 * Math.sin(breathPhase);
-  if (labelA) labelA.style.opacity = breath;
-  if (labelB) labelB.style.opacity = breath;
-
+  // 高亮淡入淡出
   for (let k in hl) {
     let t = (hlTarget === k) ? 1 : 0;
     hl[k] += (t - hl[k]) * .2 * dt;
@@ -843,20 +738,20 @@ function clampBound(o, isPlayer) {
   let hit = false;
   if (o.x < MARGIN + o.r) {
     o.x = MARGIN + o.r;
-    if (isPlayer || o.vx !== undefined) o.vx = 0;
+    if (isPlayer) o.vx = 0;
     hit = true;
   } else if (o.x > MAXR - o.r) {
     o.x = MAXR - o.r;
-    if (isPlayer || o.vx !== undefined) o.vx = 0;
+    if (isPlayer) o.vx = 0;
     hit = true;
   }
   if (o.y < MARGIN + o.r) {
     o.y = MARGIN + o.r;
-    if (isPlayer || o.vy !== undefined) o.vy = 0;
+    if (isPlayer) o.vy = 0;
     hit = true;
   } else if (o.y > MAXR - o.r) {
     o.y = MAXR - o.r;
-    if (isPlayer || o.vy !== undefined) o.vy = 0;
+    if (isPlayer) o.vy = 0;
     hit = true;
   }
   return hit;
@@ -873,16 +768,13 @@ function upd(dt) {
   let targetRadius = 46;
   if (isALong || isAClicked) targetRadius = maxPetalRadius;
   if (isBLong || isBClicked) targetRadius = minPetalRadius;
-  
-  // 花瓣物理伸缩
-  let sp = (targetRadius - currentPetalRadius) * 0.15;
-  currentPetalRadius += sp * dt;
-  if(Math.abs(targetRadius - currentPetalRadius) < 0.1) currentPetalRadius = targetRadius;
+  let speed = 6;
+  if (currentPetalRadius < targetRadius) currentPetalRadius = Math.min(currentPetalRadius + speed * dt, targetRadius);
+  if (currentPetalRadius > targetRadius) currentPetalRadius = Math.max(currentPetalRadius - speed * dt, targetRadius);
 
   if (joy.act) {
     P.vx += joy.dx * P.accel * dt;
     P.vy += joy.dy * P.accel * dt;
-    joyFixedStill = 0;
   }
   P.vx *= Math.pow(P.friction, dt);
   P.vy *= Math.pow(P.friction, dt);
@@ -895,97 +787,40 @@ function upd(dt) {
   P.y += P.vy * dt;
   clampBound(P, true);
 
-  // 主血条极度顺滑衰减
-  if (P.displayHp > P.hp) P.displayHp = Math.max(P.hp, P.displayHp - (P.displayHp - P.hp) * 0.05 * dt);
+  if (P.displayHp > P.hp) P.displayHp = Math.max(P.hp, P.displayHp - Math.max(0.35, (P.displayHp - P.hp) * 0.12) * dt);
   if (P.displayHp < P.hp) P.displayHp = P.hp;
 
+  // 花瓣匀速旋转 + 冷却/弹出
   P.ang += .04 * dt;
   P.pts.forEach(p => {
     if (p.cd > 0) {
       p.cd -= dt;
-      p.appear = Math.max(0, p.appear - 0.25 * dt);
       if (p.cd <= 0) p.pop = 1;
-    } else {
-      p.appear = Math.min(1, p.appear + 0.08 * dt);
     }
     if (p.pop > 0) p.pop = Math.max(0, p.pop - 0.08 * dt);
   });
 
   if (M.length < 15 && Math.random() < .05) spawn();
 
-  // 怪物之间的碰撞
-  for (let i = 0; i < M.length; i++) {
-    for (let j = i + 1; j < M.length; j++) {
-      let m1 = M[i], m2 = M[j];
-      if (m1.dying || m2.dying) continue;
-      let dx = m2.x - m1.x, dy = m2.y - m1.y;
-      let d = Math.hypot(dx, dy);
-      let minD = m1.r + m2.r;
-      if (d < minD && d > 0) {
-        let overlap = minD - d;
-        let nx = dx / d, ny = dy / d;
-        m1.x -= nx * overlap * 0.5;
-        m1.y -= ny * overlap * 0.5;
-        m2.x += nx * overlap * 0.5;
-        m2.y += ny * overlap * 0.5;
-        
-        if (m1.vx !== undefined && m2.vx !== undefined) {
-          let rvx = m2.vx - m1.vx, rvy = m2.vy - m1.vy;
-          let velAlongNormal = rvx * nx + rvy * ny;
-          if (velAlongNormal < 0) {
-            let e = 0.8;
-            let jImpulse = -(1 + e) * velAlongNormal / 2;
-            m1.vx -= jImpulse * nx;
-            m1.vy -= jImpulse * ny;
-            m2.vx += jImpulse * nx;
-            m2.vy += jImpulse * ny;
-          }
-        }
-      }
-    }
-  }
-
   for (let i = M.length - 1; i >= 0; i--) {
     let m = M[i];
-    if (m.dying) {
-      m.fadeOut += 0.12 * dt;
-      if (m.fadeOut >= 1) M.splice(i, 1);
-      continue;
-    }
-    if (m.appear < 1) m.appear = Math.min(1, m.appear + 0.06 * dt);
     if (m.fl > 0) m.fl -= dt;
     if (m.acd > 0) m.acd -= dt;
-    if (m.redFlash > 0) m.redFlash -= 0.15 * dt;
-
     let dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy);
     if (m.ai === 2 && d < 250) m.state = 1;
-    
     if (m.state === 1) {
       if (d > 1) {
-        m.vx += (dx / d) * 0.2 * dt;
-        m.vy += (dy / d) * 0.2 * dt;
+        m.x += dx / d * m.chSp * dt;
+        m.y += dy / d * m.chSp * dt;
       }
     } else if (m.ai === 1 || m.ai === 2 || m.ai === 3) {
       m.wanderAngle += rnd(-0.1, 0.1);
-      m.vx += Math.cos(m.wanderAngle) * 0.1 * dt;
-      m.vy += Math.sin(m.wanderAngle) * 0.1 * dt;
+      m.x += Math.cos(m.wanderAngle) * m.sp * dt;
+      m.y += Math.sin(m.wanderAngle) * m.sp * dt;
     }
-    
-    // 怪物摩擦力与限速
-    m.vx *= Math.pow(0.9, dt);
-    m.vy *= Math.pow(0.9, dt);
-    let mSpd = Math.hypot(m.vx, m.vy);
-    let limitSpd = m.state === 1 ? m.chSp : m.sp;
-    if (mSpd > limitSpd) {
-      m.vx = m.vx / mSpd * limitSpd;
-      m.vy = m.vy / mSpd * limitSpd;
-    }
-    m.x += m.vx * dt;
-    m.y += m.vy * dt;
     if (clampBound(m, false)) {
       m.wanderAngle += Math.PI * (0.6 + Math.random() * 0.8);
     }
-
     if (d < m.r + P.r) {
       let angle = Math.atan2(P.y - m.y, P.x - m.x);
       let overlap = (m.r + P.r) - d;
@@ -995,16 +830,10 @@ function upd(dt) {
       m.y -= Math.sin(angle) * overlap * 0.5;
       P.vx += Math.cos(angle) * 2;
       P.vy += Math.sin(angle) * 2;
-      m.vx -= Math.cos(angle) * 2;
-      m.vy -= Math.sin(angle) * 2;
       if (m.acd <= 0) {
         P.hp -= 8;
         P.fl = 4;
         m.acd = 7;
-        P.redFlash = 1;
-        if (settings.hpBarCfg.showDmg) {
-          spawnDmgText(P.x, P.y - P.r - 10, '-8', '#ff6b6b');
-        }
       }
     }
     for (let p of P.pts) {
@@ -1015,38 +844,14 @@ function upd(dt) {
       if (dst({ x: px, y: py }, m) < p.r + m.r) {
         m.hp -= 12;
         m.fl = 8;
-        m.redFlash = 1;
         p.cd = 20;
         if (m.ai === 3) m.state = 1;
-        
-        // 怪物击退物理
-        let kbAngle = Math.atan2(m.y - P.y, m.x - P.x);
-        m.vx += Math.cos(kbAngle) * 4;
-        m.vy += Math.sin(kbAngle) * 4;
-
-        if (settings.monstCfg.showDmg) {
-          spawnDmgText(m.x, m.y - m.r - 10, '-12', '#ffd93d');
-        }
         break;
       }
     }
-    if (m.hp <= 0 && !m.dying) {
-      m.dying = true;
+    if (m.hp <= 0) {
       D.push({ x: m.x, y: m.y, r: 10, t: 30 });
-    }
-  }
-
-  for (let i = DMG_TEXTS.length - 1; i >= 0; i--) {
-    let d = DMG_TEXTS[i];
-    if (d.life > 0) {
-      d.alpha = Math.min(1, d.alpha + 0.15 * dt);
-      d.scale += (1 - d.scale) * 0.2 * dt;
-      d.y += d.vy * dt;
-      d.life -= 0.02 * dt;
-      if (d.life <= 0) d.life = 0;
-    } else {
-      d.alpha -= 0.05 * dt;
-      if (d.alpha <= 0) DMG_TEXTS.splice(i, 1);
+      M.splice(i, 1);
     }
   }
 
@@ -1055,7 +860,7 @@ function upd(dt) {
     d.t -= dt / 60;
     if (dst(d, P) < P.r + d.r) {
       P.n = Math.min(P.n + 1, 10);
-      initP(P.n, 30); // 拾取新花瓣进入30帧冷却
+      initP(P.n);
       D.splice(i, 1);
     } else if (d.t <= 0) {
       D.splice(i, 1);
@@ -1074,8 +879,8 @@ function upd(dt) {
     initP(5);
   }
   if (P.fl > 0) P.fl -= dt;
-  if (P.redFlash > 0) P.redFlash -= 0.15 * dt;
 
+  // 箭头：移动亮、静止50s淡出；方向立即快速对准摇杆
   const movingNow = joy.act || Math.hypot(P.vx, P.vy) > 0.2;
   if (movingNow) {
     P.stillTimer = 0;
@@ -1089,8 +894,8 @@ function upd(dt) {
       P.arrowAlpha = Math.max(0, P.arrowAlpha - 0.02 * dt);
     }
   }
-  // 箭头极速转向
-  P.arrowAngle += shortestAngle(P.arrowAngle, P.arrowTargetAngle) * Math.min(1, 0.55 * dt);
+  // 快速转向
+  P.arrowAngle += shortestAngle(P.arrowAngle, P.arrowTargetAngle) * Math.min(1, 0.35 * dt);
 }
 
 function draw() {
@@ -1099,53 +904,10 @@ function draw() {
 
   if (settings.isLayoutMode) {
     drawGridScreen();
-    drawPlayer(W/2, H/2, true);
-    
-    if (hl.pPreview > 0.01) {
-      ctx.save();
-      ctx.globalAlpha = hl.pPreview;
-      ctx.strokeStyle = '#ffd93d';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.arc(W/2, H/2, P.r + 8, 0, 7);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.globalAlpha = settings.pPreviewCfg.alpha;
-    if (settings.pPreviewCfg.showHpBar) {
-      let w = 30, barY = H/2 + P.r + 6;
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.beginPath();
-      ctx.roundRect(W/2 - w / 2, barY, w, 4, 2);
-      ctx.fill();
-      ctx.fillStyle = '#f44';
-      ctx.beginPath();
-      ctx.roundRect(W/2 - w / 2, barY, w * 0.5, 4, 2);
-      ctx.fill();
-      if (settings.pPreviewCfg.showHpNum) {
-        ctx.fillStyle = '#fff';
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('50/100', W/2, barY - 4);
-      }
-    }
-    ctx.globalAlpha = 1;
-
-    if (hl.pPreviewHp > 0.01) {
-      ctx.save();
-      ctx.globalAlpha = hl.pPreviewHp;
-      ctx.strokeStyle = '#ffd93d';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.roundRect(W/2 - 15 - 4, H/2 + P.r + 6 - 4, 30 + 8, 4 + 8, 4);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    let fx = W / 2 + 150, fy = H / 2;
+    // 玩家预览在头像附近
+    drawPlayer(uiPos.avatar.x + 40, uiPos.avatar.y + 40, true);
+    // 假怪
+    let fx = W / 2 + 100, fy = H / 2;
     ctx.beginPath();
     ctx.arc(fx, fy, 20, 0, 7);
     ctx.fillStyle = '#888';
@@ -1154,6 +916,7 @@ function draw() {
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
+    // 假怪高亮
     if (hl.fakeMonster > 0.01) {
       ctx.save();
       ctx.globalAlpha = hl.fakeMonster;
@@ -1189,6 +952,7 @@ function draw() {
     let jy = uiPos.joy.y !== null ? uiPos.joy.y : FY;
     drawJoy(uiPos.joy.x, jy, uiPos.joy.x, jy, 0, 0, 1);
 
+    // 摇杆高亮
     if (hl.joy > 0.01) {
       ctx.save();
       ctx.globalAlpha = hl.joy;
@@ -1231,23 +995,14 @@ function draw() {
   });
 
   M.forEach(m => {
-    let alpha = m.dying ? (1 - m.fadeOut) : m.appear;
-    if (alpha <= 0.01) return;
-    ctx.globalAlpha = alpha;
     ctx.beginPath();
     ctx.arc(m.x, m.y, m.r, 0, 7);
-    
-    if (m.redFlash > 0) {
-      ctx.fillStyle = `rgba(255, 100, 100, ${m.redFlash})`;
-    } else {
-      ctx.fillStyle = m.fl > 0 ? '#fff' : m.c;
-    }
+    ctx.fillStyle = m.fl > 0 ? '#fff' : m.c;
     ctx.fill();
-    
     ctx.strokeStyle = 'rgba(0,0,0,0.7)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    if (m.hp < m.mhp && !m.dying) {
+    if (m.hp < m.mhp) {
       let w = m.r * 1.5, barY = m.y + m.r + 4;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.beginPath();
@@ -1258,23 +1013,21 @@ function draw() {
       ctx.roundRect(m.x - w / 2, barY, w * (m.hp / m.mhp), 4, 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
   });
 
+  // 花瓣先画（在角色下层），角色范围内的被角色挡住
   P.pts.forEach(p => {
-    if (p.cd > 0 && p.appear <= 0.01) return;
+    if (p.cd > 0) return;
     let a = P.ang + p.o;
     let baseDist = currentPetalRadius;
     let dist = baseDist;
     if (p.pop > 0) {
+      // 刚冷却完，从角色中心附近弹到轨道
       dist = P.r + (baseDist - P.r) * (1 - p.pop);
       if (dist < P.r) dist = P.r;
     }
     let px = P.x + Math.cos(a) * dist;
     let py = P.y + Math.sin(a) * dist;
-    let alpha = p.cd > 0 ? p.appear : 1;
-    if (alpha <= 0.01) return;
-    ctx.globalAlpha = alpha;
     ctx.beginPath();
     ctx.arc(px, py, p.r, 0, 7);
     ctx.fillStyle = '#ff6b9d';
@@ -1282,25 +1035,9 @@ function draw() {
     ctx.strokeStyle = '#8a2e52';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    ctx.globalAlpha = 1;
   });
 
   drawPlayer(P.x, P.y);
-
-  DMG_TEXTS.forEach(d => {
-    ctx.save();
-    ctx.globalAlpha = d.alpha;
-    ctx.translate(d.x, d.y);
-    ctx.scale(d.scale, d.scale);
-    ctx.fillStyle = d.color;
-    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    ctx.lineWidth = 3;
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.strokeText(d.text, 0, 0);
-    ctx.fillText(d.text, 0, 0);
-    ctx.restore();
-  });
 
   ctx.restore();
 
@@ -1350,11 +1087,7 @@ function drawGridScreen() {
 function drawPlayer(x, y, layoutPreview) {
   ctx.beginPath();
   ctx.arc(x, y, P.r, 0, 7);
-  if (P.redFlash > 0 && !layoutPreview) {
-    ctx.fillStyle = `rgba(255, 100, 100, ${P.redFlash})`;
-  } else {
-    ctx.fillStyle = '#4dabf7';
-  }
+  ctx.fillStyle = P.fl > 0 ? '#e06262' : '#4dabf7';
   ctx.fill();
   ctx.strokeStyle = '#163f63';
   ctx.lineWidth = 1.5;
@@ -1414,20 +1147,18 @@ function drawPlayerHUD() {
   let avY = uiPos.avatar.y;
   let avR = 20 * aScale;
 
+  // 头像
   ctx.globalAlpha = aAlpha;
   ctx.beginPath();
   ctx.arc(avX, avY, avR, 0, 7);
-  if (P.redFlash > 0) {
-    ctx.fillStyle = `rgba(255, 100, 100, ${P.redFlash})`;
-  } else {
-    ctx.fillStyle = '#4dabf7';
-  }
+  ctx.fillStyle = P.fl > 0 ? '#e06262' : '#4dabf7';
   ctx.fill();
   ctx.strokeStyle = '#163f63';
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.globalAlpha = 1;
 
+  // 头像高亮
   if (hl.avatar > 0.01) {
     ctx.save();
     ctx.globalAlpha = hl.avatar;
@@ -1440,6 +1171,7 @@ function drawPlayerHUD() {
     ctx.restore();
   }
 
+  // 血条
   let hScale = cur.hpSize;
   let hAlpha = cur.hpAlpha;
   let barX = uiPos.hpBar.x;
@@ -1481,11 +1213,11 @@ function drawPlayerHUD() {
     ctx.font = `bold ${14 * hScale}px monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let shown = Math.round(P.hp * 10) / 10;
-    ctx.fillText(`${shown}/${P.mhp}`, barX, barY + 1);
+    ctx.fillText(`${Math.round(P.hp)}/${P.mhp}`, barX, barY + 1);
   }
   ctx.globalAlpha = 1;
 
+  // 血条高亮
   if (hl.hpBar > 0.01) {
     ctx.save();
     ctx.globalAlpha = hl.hpBar;
@@ -1498,65 +1230,36 @@ function drawPlayerHUD() {
   }
 }
 
+// 小地图三档
 let mapZoom = 0;
-let mapTransitioning = false;
-
-function applyMapZoom(animate) {
-  if (mapZoom === 0) {
-    minimapContainer.style.width = (80 * settings.mapCfg.size) + 'px';
-    minimapContainer.style.height = (80 * settings.mapCfg.size) + 'px';
-    minimapContainer.style.top = '20px';
-    minimapContainer.style.left = 'auto';
-    minimapContainer.style.right = '80px';
-    minimapContainer.style.transform = 'none';
-  } else if (mapZoom === 1) {
-    const baseW = 140, baseH = 140;
-    const dir = settings.mapCfg.expandDir;
-    minimapContainer.style.width = (baseW * settings.mapCfg.size) + 'px';
-    minimapContainer.style.height = (baseH * settings.mapCfg.size) + 'px';
-    if (dir === 'lefttop') {
-      minimapContainer.style.top = '20px';
-      minimapContainer.style.right = (80 + (baseW - 80)) + 'px';
-      minimapContainer.style.left = 'auto';
-    } else if (dir === 'righttop') {
-      minimapContainer.style.top = '20px';
-      minimapContainer.style.right = '80px';
-      minimapContainer.style.left = 'auto';
-    } else if (dir === 'leftbottom') {
-      minimapContainer.style.top = (20 + (baseH - 80)) + 'px';
-      minimapContainer.style.right = (80 + (baseW - 80)) + 'px';
-      minimapContainer.style.left = 'auto';
-    } else {
-      minimapContainer.style.top = (20 + (baseH - 80)) + 'px';
-      minimapContainer.style.right = '80px';
-      minimapContainer.style.left = 'auto';
-    }
-    minimapContainer.style.transform = 'none';
-  } else {
-    const baseW = 260, baseH = 260;
-    minimapContainer.style.width = baseW + 'px';
-    minimapContainer.style.height = baseH + 'px';
+const mapSizes = [
+  { w: 80, h: 80, top: 20, right: 80 },
+  { w: 140, h: 140, top: 20, right: 60 },
+  { w: 260, h: 260, top: '50%', right: '50%' }
+];
+function applyMapZoom() {
+  const s = mapSizes[mapZoom];
+  if (mapZoom === 2) {
+    minimapContainer.style.width = s.w + 'px';
+    minimapContainer.style.height = s.h + 'px';
     minimapContainer.style.top = '50%';
     minimapContainer.style.left = '50%';
     minimapContainer.style.right = 'auto';
-    minimapContainer.style.transform = 'translate(-50%,-50%)';
-  }
-  if (animate) {
-    mapTransitioning = true;
-    setTimeout(() => {
-      mapTransitioning = false;
-      syncMinimapSize();
-    }, 320);
+    minimapContainer.style.transform = 'translate(-50%,-50%) scale(1)';
   } else {
-    syncMinimapSize();
+    minimapContainer.style.width = s.w * settings.mapCfg.size + 'px';
+    minimapContainer.style.height = s.h * settings.mapCfg.size + 'px';
+    minimapContainer.style.top = s.top + 'px';
+    minimapContainer.style.right = s.right + 'px';
+    minimapContainer.style.left = 'auto';
+    minimapContainer.style.transform = 'scale(1)';
   }
+  setTimeout(syncMinimapSize, 280);
 }
-
 minimapContainer.addEventListener('click', () => {
   if (settings.isLayoutMode) return;
-  if (mapTransitioning) return;
   mapZoom = (mapZoom + 1) % 3;
-  applyMapZoom(true);
+  applyMapZoom();
 });
 
 function drawMinimap() {
@@ -1585,15 +1288,6 @@ function drawJoy(bx, by, kx, ky, dx, dy, alpha) {
   ctx.globalAlpha = alpha * cur.joyAlpha;
   let size = cur.joySize;
   let jr = JR * size, kr = KR * size;
-  
-  // 松手后小球平滑滑回中心
-  let targetKx = bx;
-  let targetKy = by;
-  if (joy.act) {
-    targetKx = kx;
-    targetKy = ky;
-  }
-  
   ctx.beginPath();
   ctx.arc(bx, by, jr, 0, 7);
   ctx.fillStyle = 'rgba(255,255,255,0.1)';
@@ -1601,10 +1295,9 @@ function drawJoy(bx, by, kx, ky, dx, dy, alpha) {
   ctx.strokeStyle = 'rgba(255,255,255,0.4)';
   ctx.lineWidth = 2;
   ctx.stroke();
-  
   if (settings.joyCfg.showHead) {
     ctx.beginPath();
-    ctx.arc(targetKx, targetKy, kr, 0, 7);
+    ctx.arc(kx, ky, kr, 0, 7);
     ctx.fillStyle = 'rgba(77,171,247,0.8)';
     ctx.fill();
     ctx.strokeStyle = '#fff';
@@ -1614,13 +1307,14 @@ function drawJoy(bx, by, kx, ky, dx, dy, alpha) {
   ctx.globalAlpha = 1;
 }
 
-// 拖拽控制
+// 自定义键位命中 + 拖拽（互斥，不带动中间角色）
 let draggingUI = null, dragUIStartX, dragUIStartY, dragUIInitX, dragUIInitY;
 cvs.addEventListener('touchstart', e => {
   if (!settings.isLayoutMode) return;
   const t = e.changedTouches[0];
   const tx = t.clientX, ty = t.clientY;
 
+  // 头像
   let avR = 20 * cur.avatarSize;
   if (Math.hypot(tx - uiPos.avatar.x, ty - uiPos.avatar.y) < avR + 15) {
     selectUIElement('avatar');
@@ -1633,6 +1327,7 @@ cvs.addEventListener('touchstart', e => {
     return;
   }
 
+  // 血条
   let hScale = cur.hpSize;
   let barW = 120 * hScale, barH = 24 * hScale;
   let barX = uiPos.hpBar.x, barY = uiPos.hpBar.y;
@@ -1647,6 +1342,7 @@ cvs.addEventListener('touchstart', e => {
     return;
   }
 
+  // 摇杆
   let jr = JR * cur.joySize;
   let jx = uiPos.joy.x;
   let jy = uiPos.joy.y !== null ? uiPos.joy.y : FY;
@@ -1661,20 +1357,15 @@ cvs.addEventListener('touchstart', e => {
     return;
   }
 
-  if (Math.hypot(tx - W/2, ty - H/2) < P.r + 15) {
-    selectUIElement('pPreview');
+  // 玩家
+  if (Math.hypot(tx - (uiPos.avatar.x + 40), ty - (uiPos.avatar.y + 40)) < P.r + 15) {
+    selectUIElement('player');
     e.preventDefault();
     return;
   }
 
-  let pBarY = H/2 + P.r + 6;
-  if (tx >= W/2 - 15 - 10 && tx <= W/2 + 15 + 10 && ty >= pBarY - 10 && ty <= pBarY + 4 + 10) {
-    selectUIElement('pPreviewHp');
-    e.preventDefault();
-    return;
-  }
-
-  let fx = W / 2 + 150, fy = H / 2;
+  // 假怪本体 + 血条
+  let fx = W / 2 + 100, fy = H / 2;
   let fw = 30, fbarY = fy + 20 + 6;
   if (
     Math.hypot(tx - fx, ty - fy) < 20 + 15 ||
@@ -1712,4 +1403,4 @@ cvs.addEventListener('touchend', () => {
 requestAnimationFrame(loop);
 </script>
 </body>
-  </html>
+</html>
