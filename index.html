@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图终极无闪版</title>
+<title>小地图最终直线版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
@@ -52,7 +52,7 @@ window.addEventListener('resize', () => {
 });
 
 const WORLD = 10000;
-const P = { x: 2000, y: 8000, r: 16 }; // 故意放在左下角测试
+const P = { x: 2000, y: 8000, r: 16 };
 const cam = { x: P.x - W/2, y: P.y - H/2 };
 
 const M = [];
@@ -61,19 +61,21 @@ for (let i = 0; i < 100; i++) {
 }
 
 let mapZoom = 0;
-let targetX = W - 20 - 80;
-let targetY = 20;
-let targetSize = 80;
-let targetView = 1000; 
+// 记录动画的起点
+let startX, startY, startSize;
+// 记录动画的目标点
+let targetX, targetY, targetSize;
+let targetView = 1000;
 
-let currentX = targetX;
-let currentY = targetY;
-let currentSize = targetSize;
-let currentView = targetView;
+let currentX, currentY, currentSize, currentView;
+let animProgress = 1; // 动画进度 0~1
 
-minimapContainer.addEventListener('click', () => {
-  mapZoom = (mapZoom + 1) % 3;
-  
+function setTargets() {
+  startX = currentX; 
+  startY = currentY; 
+  startSize = currentSize;
+  animProgress = 0; // 重新开始动画
+
   if (mapZoom === 0) {
     targetSize = 80;
     targetX = W - 20 - 80;
@@ -90,6 +92,23 @@ minimapContainer.addEventListener('click', () => {
     targetY = H/2 - 130;
     targetView = WORLD; 
   }
+}
+
+// 初始赋值
+currentX = W - 20 - 80;
+currentY = 20;
+currentSize = 80;
+currentView = 1000;
+startX = currentX;
+startY = currentY;
+startSize = currentSize;
+targetX = currentX;
+targetY = currentY;
+targetSize = currentSize;
+
+minimapContainer.addEventListener('click', () => {
+  mapZoom = (mapZoom + 1) % 3;
+  setTargets();
 });
 
 let touchStartX = 0, touchStartY = 0, isDragging = false;
@@ -119,21 +138,17 @@ function drawMinimap() {
 
   const dotR = 1.8; 
 
-  // 核心：计算当前处于全图模式的混合权重 (0 到 1)
-  // 当视野是 1000 时，权重为 0；当视野接近 WORLD 时，权重为 1
+  // 视野混合权重
   let blend = (currentView - 1000) / (WORLD - 1000);
   blend = Math.max(0, Math.min(1, blend));
 
   M.forEach(m => {
-    // 坐标 1：相对主角的坐标（局部模式）
     let px1 = (m.x - P.x) * sx + w / 2;
     let py1 = (m.y - P.y) * sy + h / 2;
 
-    // 坐标 2：世界绝对坐标（全图模式）
     let px2 = m.x * sx;
     let py2 = m.y * sy;
 
-    // 混合两个坐标：随着视野变大，从 px1 平滑滑向 px2
     let px = px1 * (1 - blend) + px2 * blend;
     let py = py1 * (1 - blend) + py2 * blend;
     
@@ -145,7 +160,6 @@ function drawMinimap() {
     }
   });
 
-  // 主角的绘制也进行混合
   let ppx1 = w / 2;
   let ppy1 = h / 2;
   let ppx2 = P.x * sx;
@@ -161,12 +175,22 @@ function drawMinimap() {
 }
 
 function loop() {
-  let lerpSpeed = 0.08;
-  currentX += (targetX - currentX) * lerpSpeed;
-  currentY += (targetY - currentY) * lerpSpeed;
-  currentSize += (targetSize - currentSize) * lerpSpeed;
-  currentView += (targetView - currentView) * lerpSpeed; 
+  // 动画进度推进，1.0 代表结束
+  if (animProgress < 1) {
+    animProgress += 0.04; // 控制飞行的快慢，0.04 差不多是 0.4 秒
+    if (animProgress > 1) animProgress = 1;
+    
+    // 缓动函数，让起步和停止更柔和
+    let ease = animProgress < 0.5 ? 2 * animProgress * animProgress : -1 + (4 - 2 * animProgress) * animProgress;
+    
+    // 核心：位置和大小完全同步按进度条走，绝对直线
+    currentX = startX + (targetX - startX) * ease;
+    currentY = startY + (targetY - startY) * ease;
+    currentSize = startSize + (targetSize - startSize) * ease;
+  }
 
+  // 视野依然保持平滑
+  currentView += (targetView - currentView) * 0.08;
   if (targetView === WORLD && Math.abs(currentView - WORLD) < 10) {
     currentView = WORLD;
   }
