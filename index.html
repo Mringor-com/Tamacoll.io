@@ -3,240 +3,424 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小地图最终直线版</title>
+<title>UI与自定义键位测试版</title>
 <style>
-* { -webkit-tap-highlight-color: transparent; }
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: monospace; color: #fff;}
 canvas { display: block; }
 
+/* UI基础组件 */
+.ui-btn {
+  position: fixed; display: flex; justify-content: center; align-items: center;
+  font-weight: bold; z-index: 10; border-radius: 50%; border: 2px solid rgba(255,255,255,.5);
+  transition: transform .12s ease, opacity .18s ease;
+}
+.ui-btn.pressed { transform: scale(.94); }
+#btnA { width: 70px; height: 70px; bottom: 120px; right: 30px; font-size: 28px; }
+#btnB { width: 70px; height: 70px; bottom: 30px; right: 120px; font-size: 28px; }
+#btnSettings {
+  position: fixed; top: 20px; right: 20px; width: 45px; height: 45px; border-radius: 12px;
+  background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5);
+  display: flex; justify-content: center; align-items: center; font-size: 24px; z-index: 100;
+  transition: transform .12s ease;
+}
+#btnSettings.pressed { transform: scale(.94); }
+
+/* 小地图 */
 #minimapContainer {
-  position: fixed;
-  width: 80px;
-  height: 80px;
-  border-radius: 10px;
-  border: 2px solid rgba(255,255,255,.6);
-  overflow: hidden;
-  z-index: 50;
-  background: #000;
-  top: 20px;
-  right: 20px;
+  position: fixed; width: 80px; height: 80px; border-radius: 10px; border: 2px solid rgba(255,255,255,.6);
+  overflow: hidden; z-index: 50; background: #000; top: 20px; right: 80px;
 }
 #minimapCanvas { width: 100%; height: 100%; display: block; }
+
+/* 面板基础样式 */
+.panel {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.9);
+  opacity: 0; pointer-events: none; background: rgba(20,25,40,.95);
+  border-radius: 20px; padding: 20px; z-index: 200; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.8); transition: transform .25s, opacity .25s, height .3s ease;
+}
+.panel.show { transform: translate(-50%,-50%) scale(1); opacity: 1; pointer-events: auto; }
+.panel h2 { margin: 0 0 10px 0; text-align: center; color: #4dabf7; font-size: 20px; transition: font-size 0.3s ease; }
+.setting-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; gap: 10px; }
+.setting-row button { padding: 8px 12px; border-radius: 10px; border: none; background: #4dabf7; color: #fff; font-weight: bold; }
+.setting-row button:active { transform: scale(.94); }
+.pct-value { cursor: pointer; color: #4dabf7; font-weight: bold; border-bottom: 1px dashed #4dabf7; text-align: center; }
+.close-x { position: absolute; top: 10px; right: 15px; font-size: 24px; color: #ff6b9d; cursor: pointer; font-weight: bold; }
+
+/* 主设置面板 */
+#settingsPanel { width: 85%; max-width: 350px; border: 2px solid #4dabf7; }
+
+/* 自定义调整面板 */
+#layoutPanel {
+  top: 15px; left: 15px; transform: scale(.9); width: 260px; max-height: 75vh;
+  border: 2px solid #ffd93d; border-radius: 15px; padding: 15px 10px 15px 15px;
+  transition: transform .25s, opacity .25s, height .35s ease;
+}
+#layoutPanel.show { transform: scale(1); opacity: 1; pointer-events: auto; }
+#layoutPanel-header { cursor: move; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,.2); padding-bottom: 5px; margin-bottom: 10px; flex-shrink: 0; }
+#toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; padding: 0; min-width: 30px; }
+#layoutContent { display: flex; flex-direction: column; flex: 1; overflow: hidden; transition: max-height .3s ease, opacity .3s ease; max-height: 1000px; }
+#layoutPanel.collapsed #layoutContent { max-height: 0; opacity: 0; pointer-events: none; }
+#layoutPanel.collapsed h2 { font-size: 16px; }
+
+.scroll-wrapper { flex: 1; overflow-y: auto; padding-right: 8px; margin-bottom: 10px; scrollbar-width: thin; }
+.scroll-wrapper::-webkit-scrollbar { width: 6px; }
+.scroll-wrapper::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 3px; }
+
+#saveExitBtn, #cancelExitBtn {
+  width: 100%; padding: 10px; border-radius: 10px; border: none; color: #fff; font-weight: bold; flex-shrink: 0; margin-top: 10px;
+}
+#saveExitBtn { background: #ff6b9d; margin-bottom: 6px; }
+#cancelExitBtn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); }
+#saveExitBtn:active, #cancelExitBtn:active { transform: scale(.94); }
+
+/* 滑块 */
+input[type="range"] {
+  flex: 0 0 50px; margin: 0 6px; accent-color: #4dabf7; height: 6px; border-radius: 3px; -webkit-appearance: none; background: rgba(255,255,255,0.2);
+}
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #4dabf7; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="btnA" class="ui-btn">A</div>
+<div id="btnB" class="ui-btn">B</div>
+<div id="btnSettings">⚙️</div>
 <div id="minimapContainer"><canvas id="minimapCanvas"></canvas></div>
+
+<!-- 游戏设置面板 -->
+<div id="settingsPanel" class="panel">
+  <span class="close-x" onclick="closeSettingsPanel()">×</span>
+  <h2>游戏设置</h2>
+  <div class="setting-row"><span>摇杆模式</span><button id="setJoyMode">动态</button></div>
+  <div class="setting-row"><span>屏幕方向</span><button id="setScreen">自由</button></div>
+  <div class="setting-row"><span>自定义键位</span><button id="enterLayoutMode" style="background:#ff6b9d;">进入调整</button></div>
+</div>
+
+<!-- 自定义调整面板 -->
+<div id="layoutPanel" class="panel">
+  <div id="layoutPanel-header">
+    <h2>调整键位</h2>
+    <button id="toggleCollapse">▼</button>
+  </div>
+  <div id="layoutContent">
+    <div class="scroll-wrapper">
+      <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
+      <div id="dynamicSettings" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+    <button id="saveExitBtn">保存并退出</button>
+    <button id="cancelExitBtn">不保存退出</button>
+  </div>
+</div>
 
 <script>
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
-const minimapContainer = document.getElementById('minimapContainer');
-const minimapCanvas = document.getElementById('minimapCanvas');
-const mmCtx = minimapCanvas.getContext('2d');
+const minimapContainer = document.getElementById('minimapContainer'), minimapCanvas = document.getElementById('minimapCanvas'), mmCtx = minimapCanvas.getContext('2d');
 
-let W = window.innerWidth, H = window.innerHeight;
-cvs.width = W; cvs.height = H;
-
-let dpr = window.devicePixelRatio || 1;
+let W = window.innerWidth, H = window.innerHeight, dpr = window.devicePixelRatio || 1;
+cvs.width = W * dpr; cvs.height = H * dpr; cvs.style.width = W + 'px'; cvs.style.height = H + 'px'; ctx.scale(dpr, dpr);
 function syncMinimapSize() {
   const r = minimapContainer.getBoundingClientRect();
   minimapCanvas.width = Math.max(1, Math.floor(r.width * dpr));
   minimapCanvas.height = Math.max(1, Math.floor(r.height * dpr));
   mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-syncMinimapSize();
-window.addEventListener('resize', () => {
-  W = window.innerWidth; H = window.innerHeight;
-  cvs.width = W; cvs.height = H;
-  syncMinimapSize();
-});
+syncMinimapSize(); window.addEventListener('resize', () => { W = window.innerWidth; H = window.innerHeight; cvs.width = W * dpr; cvs.height = H * dpr; ctx.scale(dpr, dpr); syncMinimapSize(); });
 
-const WORLD = 10000;
-const P = { x: 2000, y: 8000, r: 16 };
-const cam = { x: P.x - W/2, y: P.y - H/2 };
+// 存储系统
+let defaultSettings = {
+  avatarCfg: { size: 1, alpha: 1 },
+  hpBarCfg: { size: 1, alpha: 1, showNumber: true, showDmg: true },
+  joyCfg: { size: 1, alpha: 1, showHead: true },
+  btnACfg: { size: 1, alpha: 1 },
+  btnBCfg: { size: 1, alpha: 1 },
+  gearCfg: { size: 1, alpha: 1 },
+  fakeMonstCfg: { alpha: 1, showHpBar: true, showDmg: true }
+};
+let defaultUiPos = { avatar: { x: 60, y: 60 }, hpBar: { x: 160, y: 60 }, joy: { x: 100, y: null } };
 
-const M = [];
-for (let i = 0; i < 100; i++) {
-  M.push({ x: Math.random() * WORLD, y: Math.random() * WORLD, r: 15 });
+let settings = JSON.parse(localStorage.getItem('tamacoll_test_settings')) || JSON.parse(JSON.stringify(defaultSettings));
+let uiPos = JSON.parse(localStorage.getItem('tamacoll_test_uipos')) || JSON.parse(JSON.stringify(defaultUiPos));
+let backupSettings, backupUiPos;
+
+settings.isLayoutMode = false;
+const cur = { joySize: 1, joyAlpha: 1, avatarSize: 1, avatarAlpha: 1, hpSize: 1, hpAlpha: 1 };
+const hl = { avatar: 0, hpBar: 0, joy: 0, fakeMonster: 0 };
+let hlTarget = null;
+
+const P = { x: 2000, y: 2000, r: 16 };
+const cam = { x: P.x - W / 2, y: P.y - H / 2 };
+const JOY_R = 60, KR = 30, FX = 100;
+
+// 面板操作
+const settingsPanel = document.getElementById('settingsPanel'), layoutPanel = document.getElementById('layoutPanel');
+function openSettingsPanel() { settingsPanel.classList.add('show'); }
+function closeSettingsPanel() { settingsPanel.classList.remove('show'); }
+document.getElementById('btnSettings').onclick = () => { if (!settings.isLayoutMode) openSettingsPanel(); };
+window.addEventListener('touchstart', e => {
+  if (!settingsPanel.classList.contains('show')) return;
+  if (settingsPanel.contains(e.target) || e.target === document.getElementById('btnSettings')) return;
+  closeSettingsPanel();
+}, { passive: false });
+
+// 自定义逻辑
+document.getElementById('enterLayoutMode').onclick = () => {
+  closeSettingsPanel(); layoutPanel.classList.add('show');
+  settings.isLayoutMode = true;
+  backupSettings = JSON.parse(JSON.stringify(settings));
+  backupUiPos = JSON.parse(JSON.stringify(uiPos));
+  document.getElementById('dynamicSettings').innerHTML = '<p style="font-size:12px;color:#aaa;">点击场景元素调参</p>';
+};
+
+document.getElementById('saveExitBtn').onclick = () => {
+  layoutPanel.classList.remove('show'); settings.isLayoutMode = false;
+  document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging')); hlTarget = null;
+  localStorage.setItem('tamacoll_test_settings', JSON.stringify(settings));
+  localStorage.setItem('tamacoll_test_uipos', JSON.stringify(uiPos));
+};
+document.getElementById('cancelExitBtn').onclick = () => {
+  layoutPanel.classList.remove('show'); settings.isLayoutMode = false;
+  document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging')); hlTarget = null;
+  settings = JSON.parse(JSON.stringify(backupSettings)); uiPos = JSON.parse(JSON.stringify(backupUiPos));
+  openSettingsPanel();
+};
+document.getElementById('toggleCollapse').onclick = () => {
+  layoutPanel.classList.toggle('collapsed');
+  document.getElementById('toggleCollapse').innerText = layoutPanel.classList.contains('collapsed') ? '▲' : '▼';
+};
+
+// 面板拖拽
+let isDraggingPanel = false, pStartX, pStartY, pInitX, pInitY;
+document.getElementById('layoutPanel-header').addEventListener('touchstart', e => {
+  isDraggingPanel = true; let t = e.touches[0];
+  pStartX = t.clientX; pStartY = t.clientY; let rect = layoutPanel.getBoundingClientRect();
+  pInitX = rect.left; pInitY = rect.top;
+  layoutPanel.style.transform = 'none'; layoutPanel.style.left = pInitX + 'px'; layoutPanel.style.top = pInitY + 'px';
+}, { passive: false });
+window.addEventListener('touchmove', e => {
+  if (isDraggingPanel) {
+    let t = e.touches[0];
+    layoutPanel.style.left = (pInitX + t.clientX - pStartX) + 'px';
+    layoutPanel.style.top = (pInitY + t.clientY - pStartY) + 'px';
+  }
+}, { passive: false });
+window.addEventListener('touchend', () => isDraggingPanel = false);
+
+// 动态面板生成
+function buildSlider(label, val, min, max, cb) {
+  let div = document.createElement('div'); div.className = 'setting-row';
+  div.innerHTML = `<span>${label}: <span class="pct-value">${Math.round(val * 100)}%</span></span>`;
+  let input = document.createElement('input'); input.type = 'range'; input.min = min; input.max = max; input.step = .05; input.value = val;
+  input.oninput = (e) => { let v = parseFloat(e.target.value); div.querySelector('.pct-value').innerText = Math.round(v * 100) + '%'; cb(v); };
+  div.appendChild(input);
+  div.querySelector('.pct-value').onclick = () => {
+    let v = prompt("输入百分比:", Math.round(input.value * 100));
+    if (v !== null && !isNaN(v)) { let n = Math.min(max, Math.max(min, v / 100)); input.value = n; div.querySelector('.pct-value').innerText = Math.round(n * 100) + '%'; cb(n); }
+  };
+  return div;
 }
 
-let mapZoom = 0;
-// 记录动画的起点
-let startX, startY, startSize;
-// 记录动画的目标点
-let targetX, targetY, targetSize;
-let targetView = 1000;
-
-let currentX, currentY, currentSize, currentView;
-let animProgress = 1; // 动画进度 0~1
-
-function setTargets() {
-  startX = currentX; 
-  startY = currentY; 
-  startSize = currentSize;
-  animProgress = 0; // 重新开始动画
-
-  if (mapZoom === 0) {
-    targetSize = 80;
-    targetX = W - 20 - 80;
-    targetY = 20;
-    targetView = 1000; 
-  } else if (mapZoom === 1) {
-    targetSize = 140;
-    targetX = W - 20 - 140;
-    targetY = 20;
-    targetView = WORLD; 
-  } else {
-    targetSize = 260;
-    targetX = W/2 - 130;
-    targetY = H/2 - 130;
-    targetView = WORLD; 
+function selectUIElement(target) {
+  document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+  hlTarget = target;
+  let ds = document.getElementById('dynamicSettings');
+  ds.innerHTML = '';
+  if (target === 'avatar') {
+    document.getElementById('minimapContainer').classList.remove('pressed');
+    ds.innerHTML = '<h3 style="margin:0;color:#4dabf7;">头像设置</h3>';
+    ds.appendChild(buildSlider('大小', settings.avatarCfg.size, .5, 1.5, v => settings.avatarCfg.size = v));
+    ds.appendChild(buildSlider('透明度', settings.avatarCfg.alpha, .1, 1, v => settings.avatarCfg.alpha = v));
+  } else if (target === 'hpBar') {
+    ds.innerHTML = '<h3 style="margin:0;color:#4dabf7;">血条设置</h3>';
+    ds.appendChild(buildSlider('大小', settings.hpBarCfg.size, .5, 1.5, v => settings.hpBarCfg.size = v));
+    ds.appendChild(buildSlider('透明度', settings.hpBarCfg.alpha, .1, 1, v => settings.hpBarCfg.alpha = v));
+    let btn = document.createElement('button'); btn.innerText = '血量数值: ' + (settings.hpBarCfg.showNumber ? '显示' : '隐藏');
+    btn.onclick = () => { settings.hpBarCfg.showNumber = !settings.hpBarCfg.showNumber; btn.innerText = '血量数值: ' + (settings.hpBarCfg.showNumber ? '显示' : '隐藏'); };
+    ds.appendChild(btn);
+  } else if (target === 'joy') {
+    ds.innerHTML = '<h3 style="margin:0;color:#4dabf7;">摇杆设置</h3>';
+    ds.appendChild(buildSlider('大小', settings.joyCfg.size, .5, 1.5, v => settings.joyCfg.size = v));
+    ds.appendChild(buildSlider('透明度', settings.joyCfg.alpha, .1, 1, v => settings.joyCfg.alpha = v));
+    let btn = document.createElement('button'); btn.innerText = '小球: ' + (settings.joyCfg.showHead ? '显示' : '隐藏');
+    btn.onclick = () => { settings.joyCfg.showHead = !settings.joyCfg.showHead; btn.innerText = '小球: ' + (settings.joyCfg.showHead ? '显示' : '隐藏'); };
+    ds.appendChild(btn);
+  } else if (target === 'fakeMonster') {
+    ds.innerHTML = '<h3 style="margin:0;color:#4dabf7;">假怪设置</h3>';
+    ds.appendChild(buildSlider('透明度', settings.fakeMonstCfg.alpha, .1, 1, v => settings.fakeMonstCfg.alpha = v));
+    let btn = document.createElement('button'); btn.innerText = '血条: ' + (settings.fakeMonstCfg.showHpBar ? '显示' : '隐藏');
+    btn.onclick = () => { settings.fakeMonstCfg.showHpBar = !settings.fakeMonstCfg.showHpBar; btn.innerText = '血条: ' + (settings.fakeMonstCfg.showHpBar ? '显示' : '隐藏'); };
+    ds.appendChild(btn);
+  } else if (target === 'btnA' || target === 'btnB') {
+    let el = document.getElementById(target === 'btnA' ? 'btnA' : 'btnB');
+    el.classList.add('dragging');
+    let cfg = target === 'btnA' ? settings.btnACfg : settings.btnBCfg;
+    ds.innerHTML = `<h3 style="margin:0;color:#4dabf7;">${target === 'btnA' ? 'A' : 'B'} 键</h3>`;
+    ds.appendChild(buildSlider('大小', cfg.size, .5, 1.5, v => { cfg.size = v; el.style.transform = `scale(${v})`; }));
+    ds.appendChild(buildSlider('透明度', cfg.alpha, .1, 1, v => { cfg.alpha = v; el.style.opacity = v; }));
+  } else if (target === 'gear') {
+    document.getElementById('btnSettings').classList.add('dragging');
+    ds.innerHTML = '<h3 style="margin:0;color:#4dabf7;">设置齿轮</h3>';
+    ds.appendChild(buildSlider('大小', settings.gearCfg.size, .5, 1.5, v => { settings.gearCfg.size = v; document.getElementById('btnSettings').style.transform = `scale(${v})`; }));
+    ds.appendChild(buildSlider('透明度', settings.gearCfg.alpha, .1, 1, v => { settings.gearCfg.alpha = v; document.getElementById('btnSettings').style.opacity = v; }));
   }
 }
 
-// 初始赋值
-currentX = W - 20 - 80;
-currentY = 20;
-currentSize = 80;
-currentView = 1000;
-startX = currentX;
-startY = currentY;
-startSize = currentSize;
-targetX = currentX;
-targetY = currentY;
-targetSize = currentSize;
-
-minimapContainer.addEventListener('click', () => {
-  mapZoom = (mapZoom + 1) % 3;
-  setTargets();
-});
-
-let touchStartX = 0, touchStartY = 0, isDragging = false;
-cvs.addEventListener('touchstart', e => { isDragging = true; touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
-cvs.addEventListener('touchmove', e => {
-  if (!isDragging) return;
-  P.x += (e.touches[0].clientX - touchStartX) * 1.5;
-  P.y += (e.touches[0].clientY - touchStartY) * 1.5;
-  touchStartX = e.touches[0].clientX;
-  touchStartY = e.touches[0].clientY;
-  e.preventDefault();
-});
-cvs.addEventListener('touchend', () => isDragging = false);
-
-function drawMinimap() {
-  const w = minimapCanvas.width / dpr;
-  const h = minimapCanvas.height / dpr;
-  if (w < 2 || h < 2) return;
-  
-  let viewRadius = currentView / 2; 
-  const sx = w / (viewRadius * 2);
-  const sy = h / (viewRadius * 2);
-
-  mmCtx.clearRect(0, 0, w, h);
-  mmCtx.fillStyle = 'rgba(0,0,0,0.5)';
-  mmCtx.fillRect(0, 0, w, h);
-
-  const dotR = 1.8; 
-
-  // 视野混合权重
-  let blend = (currentView - 1000) / (WORLD - 1000);
-  blend = Math.max(0, Math.min(1, blend));
-
-  M.forEach(m => {
-    let px1 = (m.x - P.x) * sx + w / 2;
-    let py1 = (m.y - P.y) * sy + h / 2;
-
-    let px2 = m.x * sx;
-    let py2 = m.y * sy;
-
-    let px = px1 * (1 - blend) + px2 * blend;
-    let py = py1 * (1 - blend) + py2 * blend;
-    
-    if (px > -20 && px < w + 20 && py > -20 && py < h + 20) {
-      mmCtx.fillStyle = '#f44';
-      mmCtx.beginPath();
-      mmCtx.arc(px, py, dotR, 0, 7);
-      mmCtx.fill();
+// 拖拽处理 (DOM 元素)
+function initDOMDrag(el, type) {
+  el.addEventListener('touchstart', e => {
+    if (!settings.isLayoutMode) return;
+    e.preventDefault(); e.stopPropagation();
+    selectUIElement(type);
+    let t = e.touches[0], startX = t.clientX, startY = t.clientY;
+    let rect = el.getBoundingClientRect();
+    el.classList.add('pressed');
+    function onMove(me) {
+      let mt = me.touches[0];
+      el.style.left = (rect.left + mt.clientX - startX) + 'px';
+      el.style.top = (rect.top + mt.clientY - startY) + 'px';
+      el.style.bottom = 'auto'; el.style.right = 'auto';
     }
-  });
-
-  let ppx1 = w / 2;
-  let ppy1 = h / 2;
-  let ppx2 = P.x * sx;
-  let ppy2 = P.y * sy;
-
-  let ppx = ppx1 * (1 - blend) + ppx2 * blend;
-  let ppy = ppy1 * (1 - blend) + ppy2 * blend;
-
-  mmCtx.fillStyle = '#4dabf7';
-  mmCtx.beginPath();
-  mmCtx.arc(ppx, ppy, dotR, 0, 7);
-  mmCtx.fill();
+    function onEnd() { el.classList.remove('pressed'); window.removeEventListener('touchmove', onMove); window.removeEventListener('touchend', onEnd); }
+    window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onEnd);
+  }, { passive: false });
 }
+initDOMDrag(document.getElementById('btnA'), 'btnA');
+initDOMDrag(document.getElementById('btnB'), 'btnB');
+initDOMDrag(document.getElementById('btnSettings'), 'gear');
 
-function loop() {
-  // 动画进度推进，1.0 代表结束
-  if (animProgress < 1) {
-    animProgress += 0.04; // 控制飞行的快慢，0.04 差不多是 0.4 秒
-    if (animProgress > 1) animProgress = 1;
+// 画布内的拖拽与点击 (Canvas 元素)
+let draggingUI = null, dStartX, dStartY, dInitX, dInitY;
+cvs.addEventListener('touchstart', e => {
+  if (!settings.isLayoutMode) return;
+  let t = e.changedTouches[0], tx = t.clientX, ty = t.clientY;
+
+  // 点头像
+  let avR = 20 * cur.avatarSize;
+  if (Math.hypot(tx - uiPos.avatar.x, ty - uiPos.avatar.y) < avR + 15) {
+    selectUIElement('avatar'); draggingUI = 'avatar';
+    dStartX = tx; dStartY = ty; dInitX = uiPos.avatar.x; dInitY = uiPos.avatar.y; e.preventDefault(); return;
+  }
+  // 点血条
+  let hScale = cur.hpSize; let barW = 120 * hScale, barH = 24 * hScale;
+  if (tx >= uiPos.hpBar.x - barW / 2 - 6 && tx <= uiPos.hpBar.x + barW / 2 + 6 && ty >= uiPos.hpBar.y - barH / 2 - 6 && ty <= uiPos.hpBar.y + barH / 2 + 6) {
+    selectUIElement('hpBar'); draggingUI = 'hpBar';
+    dStartX = tx; dStartY = ty; dInitX = uiPos.hpBar.x; dInitY = uiPos.hpBar.y; e.preventDefault(); return;
+  }
+  // 点摇杆
+  let jr = JOY_R * cur.joySize; let jx = uiPos.joy.x; let jy = uiPos.joy.y !== null ? uiPos.joy.y : H - 120;
+  if (Math.hypot(tx - jx, ty - jy) < jr + 15) {
+    selectUIElement('joy'); draggingUI = 'joy';
+    dStartX = tx; dStartY = ty; dInitX = jx; dInitY = jy; e.preventDefault(); return;
+  }
+  // 点假怪
+  let fx = W / 2 + 100, fy = H / 2;
+  if (Math.hypot(tx - fx, ty - fy) < 35) {
+    selectUIElement('fakeMonster'); e.preventDefault(); return;
+  }
+}, { passive: false });
+
+cvs.addEventListener('touchmove', e => {
+  if (!draggingUI) return;
+  let t = e.changedTouches[0];
+  let nx = dInitX + (t.clientX - dStartX); let ny = dInitY + (t.clientY - dStartY);
+  if (draggingUI === 'avatar') { uiPos.avatar.x = nx; uiPos.avatar.y = ny; }
+  else if (draggingUI === 'hpBar') { uiPos.hpBar.x = nx; uiPos.hpBar.y = ny; }
+  else if (draggingUI === 'joy') { uiPos.joy.x = nx; uiPos.joy.y = ny; }
+  e.preventDefault();
+}, { passive: false });
+cvs.addEventListener('touchend', () => draggingUI = null);
+
+// 绘制循环
+let last = performance.now();
+function loop(now) {
+  let dt = Math.min((now - last) / 16.67, 2); last = now;
+
+  // UI 平滑
+  cur.joySize += (settings.joyCfg.size - cur.joySize) * .2 * dt;
+  cur.joyAlpha += (settings.joyCfg.alpha - cur.joyAlpha) * .2 * dt;
+  cur.avatarSize += (settings.avatarCfg.size - cur.avatarSize) * .2 * dt;
+  cur.avatarAlpha += (settings.avatarCfg.alpha - cur.avatarAlpha) * .2 * dt;
+  cur.hpSize += (settings.hpBarCfg.size - cur.hpSize) * .2 * dt;
+  cur.hpAlpha += (settings.hpBarCfg.alpha - cur.hpAlpha) * .2 * dt;
+
+  for (let k in hl) { hl[k] += ((hlTarget === k ? 1 : 0) - hl[k]) * .2 * dt; }
+
+  ctx.fillStyle = '#1a1a2e'; ctx.fillRect(0, 0, W, H);
+
+  // 画布背景逻辑
+  if (settings.isLayoutMode) {
+    // 画网格
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+    for (let i = 0; i < W; i += 40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke(); }
+    for (let i = 0; i < H; i += 40) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke(); }
     
-    // 缓动函数，让起步和停止更柔和
-    let ease = animProgress < 0.5 ? 2 * animProgress * animProgress : -1 + (4 - 2 * animProgress) * animProgress;
+    // 中间的主角预览
+    ctx.beginPath(); ctx.arc(W/2, H/2, P.r, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill();
+    ctx.strokeStyle = '#163f63'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // 右侧假怪
+    let fx = W / 2 + 100, fy = H / 2;
+    ctx.beginPath(); ctx.arc(fx, fy, 20, 0, 7); ctx.fillStyle = '#888'; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
     
-    // 核心：位置和大小完全同步按进度条走，绝对直线
-    currentX = startX + (targetX - startX) * ease;
-    currentY = startY + (targetY - startY) * ease;
-    currentSize = startSize + (targetSize - startSize) * ease;
+    // 假怪高亮
+    if (hl.fakeMonster > 0.01) {
+      ctx.save(); ctx.globalAlpha = hl.fakeMonster; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+      ctx.beginPath(); ctx.arc(fx, fy, 22, 0, 7); ctx.stroke(); ctx.restore();
+    }
+    // 假怪血条
+    ctx.globalAlpha = settings.fakeMonstCfg.alpha;
+    if (settings.fakeMonstCfg.showHpBar) {
+      let w = 30, barY = fy + 20 + 6;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.roundRect(fx - w / 2, barY, w, 4, 2); ctx.fill();
+      ctx.fillStyle = '#f44'; ctx.beginPath(); ctx.roundRect(fx - w / 2, barY, w * 0.5, 4, 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+  } else {
+    // 游戏背景（空置，用作对比）
   }
 
-  // 视野依然保持平滑
-  currentView += (targetView - currentView) * 0.08;
-  if (targetView === WORLD && Math.abs(currentView - WORLD) < 10) {
-    currentView = WORLD;
+  // 玩家 HUD 绘制 (头像/血条/摇杆)
+  let aScale = cur.avatarSize;
+  let avR = 20 * aScale;
+  ctx.globalAlpha = cur.avatarAlpha;
+  ctx.beginPath(); ctx.arc(uiPos.avatar.x, uiPos.avatar.y, avR, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill(); ctx.strokeStyle = '#163f63'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  if (hl.avatar > 0.01) {
+    ctx.save(); ctx.globalAlpha = hl.avatar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+    ctx.beginPath(); ctx.arc(uiPos.avatar.x, uiPos.avatar.y, avR + 2, 0, 7); ctx.stroke(); ctx.restore();
   }
 
-  minimapContainer.style.left = currentX + 'px';
-  minimapContainer.style.top = currentY + 'px';
-  minimapContainer.style.width = currentSize + 'px';
-  minimapContainer.style.height = currentSize + 'px';
-  minimapContainer.style.right = 'auto';
-
-  if (Math.abs(minimapCanvas.width - currentSize * dpr) > 2) {
-    syncMinimapSize();
-  }
-
-  cam.x = P.x - W / 2;
-  cam.y = P.y - H / 2;
-
-  ctx.fillStyle = '#1a1a2e';
-  ctx.fillRect(0, 0, W, H);
+  let hScale = cur.hpSize; let barW = 120 * hScale, barH = 24 * hScale;
+  ctx.globalAlpha = cur.hpAlpha;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW / 2, uiPos.hpBar.y - barH / 2, barW, barH, 10 * hScale); ctx.fill();
+  ctx.fillStyle = '#e05353'; ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW / 2, uiPos.hpBar.y - barH / 2, barW * 0.7, barH, 10 * hScale); ctx.fill();
+  ctx.globalAlpha = 1;
   
-  ctx.save();
-  ctx.translate(-cam.x, -cam.y);
-  
-  ctx.strokeStyle = '#ff4444';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 0, WORLD, WORLD);
+  if (hl.hpBar > 0.01) {
+    ctx.save(); ctx.globalAlpha = hl.hpBar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+    ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW / 2 - 2, uiPos.hpBar.y - barH / 2 - 2, barW + 4, barH + 4, 12 * hScale); ctx.stroke(); ctx.restore();
+  }
 
-  M.forEach(m => {
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.r, 0, 7);
-    ctx.fillStyle = '#ff6b9d';
-    ctx.fill();
-  });
+  // 摇杆
+  let jy = uiPos.joy.y !== null ? uiPos.joy.y : H - 120;
+  ctx.globalAlpha = cur.joyAlpha;
+  ctx.beginPath(); ctx.arc(uiPos.joy.x, jy, JOY_R * cur.joySize, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.stroke();
+  if (settings.joyCfg.showHead) {
+    ctx.beginPath(); ctx.arc(uiPos.joy.x, jy, KR * cur.joySize, 0, 7); ctx.fillStyle = 'rgba(77,171,247,0.8)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 
-  ctx.beginPath();
-  ctx.arc(P.x, P.y, P.r, 0, 7);
-  ctx.fillStyle = '#4dabf7';
-  ctx.fill();
-
-  ctx.restore();
-
-  drawMinimap();
+  if (hl.joy > 0.01) {
+    ctx.save(); ctx.globalAlpha = hl.joy; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+    ctx.beginPath(); ctx.arc(uiPos.joy.x, jy, JOY_R * cur.joySize + 2, 0, 7); ctx.stroke(); ctx.restore();
+  }
 
   requestAnimationFrame(loop);
 }
-
 requestAnimationFrame(loop);
 </script>
 </body>
