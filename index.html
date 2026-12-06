@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极完美自定义版 (1.5s 慢速反馈)</title>
+<title>终极自定义与完美反馈</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: sans-serif; color: #fff;}
 canvas { display: block; }
 
-/* ===== 核心：所有 UI 元素 ===== */
+/* 统一所有 UI 元素的过渡时间 (0.2s) */
 .ui-node {
   position: fixed;
   display: flex;
@@ -18,75 +18,47 @@ canvas { display: block; }
   font-weight: bold;
   z-index: 10;
   border-radius: 50%;
-  /* 预留透明边框 */
   border: 2px solid transparent; 
-  /* 1.5秒的极慢淡入淡出 */
-  transition: transform 0.1s ease, opacity 1.5s ease, border-color 1.5s ease, box-shadow 1.5s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* 按下时的微缩与透明度瞬间降至 50% */
+/* 按下微缩与50%透明度 (0.2s 会有个明显的渐变) */
 .ui-node.pressed {
   transform: scale(0.94) !important;
   opacity: 0.5 !important;
-  transition: transform 0.1s ease, opacity 0.1s ease; /* 按下的反馈要快 */
 }
 
-/* 贴合发光黄线 (1.5秒过渡) */
 .ui-node.dragging {
   border: 2px dashed #ffd93d !important;
   box-shadow: 0 0 15px #ffd93d !important;
   opacity: 1 !important; 
 }
 
-/* ===== 各个元素定位 ===== */
+/* 元素定位 */
 #btnA { width: 70px; height: 70px; border: 2px solid rgba(255,255,255,.5); bottom: 120px; right: 30px; font-size: 28px; }
 #btnB { width: 70px; height: 70px; border: 2px solid rgba(255,255,255,.5); bottom: 30px; right: 120px; font-size: 28px; }
 #btnSettings { width: 45px; height: 45px; border-radius: 12px; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5); top: 20px; right: 20px; font-size: 24px; z-index: 100; cursor: pointer; }
 
-#uiAvatar {
-  width: 40px; height: 40px;
-  background: #4dabf7; border: 2px solid #163f63;
-  top: 60px; left: 60px;
-}
-#uiHpBar {
-  width: 120px; height: 24px; border-radius: 10px;
-  background: rgba(0,0,0,.5); border: 2px solid transparent;
-  top: 60px; left: 150px;
-  overflow: hidden;
-}
-#uiHpBarFill {
-  position: absolute; left: 0; top: 0; bottom: 0; background: #e05353; width: 70%;
-}
-#uiHpBarText {
-  position: relative; z-index: 2; font-size: 12px;
-}
-#uiJoy {
-  width: 120px; height: 120px; border-radius: 50%;
-  background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.4);
-  top: calc(100vh - 180px); left: 40px;
-}
-#uiJoyHead {
-  width: 60px; height: 60px; border-radius: 50%;
-  background: rgba(77,171,247,0.8); border: 2px solid #fff;
-}
+#uiAvatar { width: 40px; height: 40px; background: #4dabf7; border: 2px solid #163f63; top: 60px; left: 60px; }
+#uiHpBar { width: 120px; height: 24px; border-radius: 10px; background: rgba(0,0,0,.5); border: 2px solid transparent; top: 60px; left: 150px; overflow: hidden; }
+#uiHpBarFill { position: absolute; left: 0; top: 0; bottom: 0; background: #e05353; width: 70%; }
+#uiHpBarText { position: relative; z-index: 2; font-size: 12px; }
 
-/* 小地图 */
-#minimapContainer {
-  position: fixed; top: 20px; right: 80px; width: 80px; height: 80px; border-radius: 10px;
-  border: 2px solid rgba(255,255,255,.6); overflow: hidden; z-index: 50; background: #000;
-}
+#uiJoy { width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.4); top: calc(100vh - 180px); left: 40px; }
+#uiJoyHead { width: 60px; height: 60px; border-radius: 50%; background: rgba(77,171,247,0.8); border: 2px solid #fff; }
+
+#minimapContainer { position: fixed; top: 20px; right: 80px; width: 80px; height: 80px; border-radius: 10px; border: 2px solid rgba(255,255,255,.6); overflow: hidden; z-index: 50; background: #000; }
 #minimapCanvas { width: 100%; height: 100%; display: block; }
 
-/* 固定不动的中心主角和假怪 */
 #uiPlayerPreview { width: 32px; height: 32px; background: #4dabf7; border: 2px solid #163f63; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;}
 #uiFakeMonster { width: 40px; height: 40px; background: #888; border: 2px solid rgba(0,0,0,0.7); left: calc(50% + 100px); top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;}
 
-/* ===== 面板 ===== */
+/* 面板样式，同样改 0.2s */
 .panel {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.9);
   opacity: 0; pointer-events: none; background: rgba(20,25,40,.95); border: 2px solid #4dabf7;
   border-radius: 20px; padding: 20px; z-index: 200; display: flex; flex-direction: column; gap: 12px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.8); transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s;
+  box-shadow: 0 10px 30px rgba(0,0,0,.8); transition: transform .2s cubic-bezier(.175,.885,.32,1.275), opacity .2s;
 }
 .panel.show { transform: translate(-50%,-50%) scale(1); opacity: 1; pointer-events: auto; }
 .panel h2 { margin: 0 0 10px 0; text-align: center; color: #4dabf7; font-size: 20px; }
@@ -94,41 +66,42 @@ canvas { display: block; }
 .setting-row > span { white-space: nowrap; }
 .setting-row button {
   padding: 8px 12px; border-radius: 10px; border: none; background: #4dabf7; color: #fff;
-  font-weight: bold; cursor: pointer; min-width: 80px; transition: transform .1s ease, opacity .1s ease;
+  font-weight: bold; cursor: pointer; min-width: 80px; transition: transform .2s ease, opacity .2s ease;
 }
 .setting-row button:active { transform: scale(.94); opacity: 0.5; }
 .pct-value { cursor: pointer; color: #4dabf7; font-weight: bold; border-bottom: 1px dashed #4dabf7; min-width: 42px; text-align: center; }
 .close-x { position: absolute; top: 10px; right: 15px; font-size: 24px; color: #ff6b9d; cursor: pointer; font-weight: bold; }
 #settingsPanel { width: 85%; max-width: 350px; }
 
-/* 自定义面板 */
 #layoutPanel {
   top: 15px; left: 15px; transform: scale(.9); opacity: 0; pointer-events: none; padding: 15px;
   width: 240px; border-color: #ffd93d; border-radius: 15px;
-  transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s;
+  transition: transform .2s cubic-bezier(.175,.885,.32,1.275), opacity .2s;
 }
 #layoutPanel.show { transform: scale(1); opacity: 1; pointer-events: auto; }
-#layoutPanel.collapsed .panel-content { display: none; }
+
+/* 核心修复：收起时隐藏内容并清理高度 */
+#layoutPanel.collapsed .panel-content,
+#layoutPanel.collapsed .btn-wrap { display: none; }
+#layoutPanel.collapsed { height: 60px !important; padding-bottom: 15px; }
 #layoutPanel.collapsed h2 { margin: 0; font-size: 16px; }
 
-#toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; transition: transform .1s ease, opacity .1s ease; }
+#toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; transition: transform .2s ease, opacity .2s ease; }
 #toggleCollapse:active { transform: scale(.94); opacity: 0.5; }
 
 #layoutPanel-header { cursor: move; display: flex; justify-content: space-between; align-items: center; width: 100%; border-bottom: 1px solid rgba(255,255,255,.2); padding-bottom: 5px; margin-bottom: 10px; }
 
-.dynamic-inner { transition: opacity .18s ease; }
+.dynamic-inner { transition: opacity .2s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
-/* 滑块去灰线 */
-input[type="range"] { -webkit-appearance: none; background: transparent; outline: none; }
+input[type="range"] { -webkit-appearance: none; background: transparent; outline: none; width: 100px; }
 input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(77,171,247,0.2); }
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #4dabf7; margin-top: -5px; }
 
-/* 底部按钮区 */
 .btn-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 #exitLayoutMode, #cancelExitMode {
   width: 100%; padding: 10px; border-radius: 10px; border: none; color: #fff;
-  font-weight: bold; transition: transform .1s ease, opacity .1s ease;
+  font-weight: bold; transition: transform .2s ease, opacity .2s ease;
 }
 #exitLayoutMode { background: #ff6b9d; }
 #cancelExitMode { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); }
@@ -162,7 +135,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16
     <h2>调整键位</h2>
     <button id="toggleCollapse">▼</button>
   </div>
-  <div class="panel-content" id="layoutContent" style="display:flex; flex-direction:column; overflow-y:auto; max-height: 60vh;">
+  <div class="panel-content" id="layoutContent" style="display:flex; flex-direction:column; overflow-y:auto; max-height: 50vh;">
     <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
     <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
   </div>
@@ -218,7 +191,37 @@ let settings = {
   gearCfg: { size: 1, alpha: 1 }, mapCfg: { size: 1, alpha: 1 }
 };
 
-// 绑定按压效果
+// 备份机制
+let backupSettings, backupPositions = {};
+
+function backupAll() {
+  backupSettings = JSON.parse(JSON.stringify(settings));
+  backupPositions = {
+    avatar: { left: uiAvatar.style.left, top: uiAvatar.style.top },
+    hpBar: { left: uiHpBar.style.left, top: uiHpBar.style.top },
+    joy: { left: uiJoy.style.left, top: uiJoy.style.top },
+    btnA: { left: btnA.style.left, top: btnA.style.top, bottom: btnA.style.bottom, right: btnA.style.right },
+    btnB: { left: btnB.style.left, top: btnB.style.top, bottom: btnB.style.bottom, right: btnB.style.right },
+    gear: { left: btnSettings.style.left, top: btnSettings.style.top, bottom: btnSettings.style.bottom, right: btnSettings.style.right },
+    map: { left: minimapContainer.style.left, top: minimapContainer.style.top, bottom: minimapContainer.style.bottom, right: minimapContainer.style.right }
+  };
+}
+
+function restoreAll() {
+  settings = JSON.parse(JSON.stringify(backupSettings));
+  uiAvatar.style.left = backupPositions.avatar.left; uiAvatar.style.top = backupPositions.avatar.top;
+  uiHpBar.style.left = backupPositions.hpBar.left; uiHpBar.style.top = backupPositions.hpBar.top;
+  uiJoy.style.left = backupPositions.joy.left; uiJoy.style.top = backupPositions.joy.top;
+  
+  btnA.style.left = backupPositions.btnA.left; btnA.style.top = backupPositions.btnA.top; btnA.style.bottom = backupPositions.btnA.bottom; btnA.style.right = backupPositions.btnA.right;
+  btnB.style.left = backupPositions.btnB.left; btnB.style.top = backupPositions.btnB.top; btnB.style.bottom = backupPositions.btnB.bottom; btnB.style.right = backupPositions.btnB.right;
+  btnSettings.style.left = backupPositions.gear.left; btnSettings.style.top = backupPositions.gear.top; btnSettings.style.bottom = backupPositions.gear.bottom; btnSettings.style.right = backupPositions.gear.right;
+  minimapContainer.style.left = backupPositions.map.left; minimapContainer.style.top = backupPositions.map.top; minimapContainer.style.bottom = backupPositions.map.bottom; minimapContainer.style.right = backupPositions.map.right;
+  
+  updateDOMUI();
+}
+
+// 绑定按压
 function bindPress(el) {
   el.addEventListener('touchstart', () => el.classList.add('pressed'), { passive: true });
   el.addEventListener('touchend', () => el.classList.remove('pressed'), { passive: true });
@@ -226,7 +229,6 @@ function bindPress(el) {
 }
 [uiPlayerPreview, uiFakeMonster, uiAvatar, uiHpBar, uiJoy, btnA, btnB, btnSettings, minimapContainer].forEach(bindPress);
 
-// 初始化样式
 function updateDOMUI() {
   uiAvatar.style.transform = `scale(${settings.avatarCfg.size})`;
   uiHpBar.style.transform = `scale(${settings.hpBarCfg.size})`;
@@ -247,6 +249,7 @@ btnSettings.onclick = () => { if (!settings.isLayoutMode) openSettingsPanel(); }
 
 document.getElementById('enterLayoutMode').onclick = () => {
   closeSettingsPanel(); layoutPanel.classList.add('show'); settings.isLayoutMode = true;
+  backupAll(); // 进来时备份
   dynamicSettings.innerHTML = '<p style="font-size:12px;color:#aaa;">点击场景元素进行专属调整</p>';
 };
 document.getElementById('exitLayoutMode').onclick = () => {
@@ -256,13 +259,13 @@ document.getElementById('exitLayoutMode').onclick = () => {
 document.getElementById('cancelExitMode').onclick = () => {
   layoutPanel.classList.remove('show'); settings.isLayoutMode = false;
   document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+  restoreAll(); // 恢复备份
 };
 document.getElementById('toggleCollapse').onclick = () => {
   layoutPanel.classList.toggle('collapsed');
   document.getElementById('toggleCollapse').innerText = layoutPanel.classList.contains('collapsed') ? '▲' : '▼';
 };
 
-// 面板拖动
 let isDraggingPanel = false, pStartX, pStartY, pInitX, pInitY;
 document.getElementById('layoutPanel-header').addEventListener('touchstart', e => {
   isDraggingPanel = true; let t = e.touches[0]; pStartX = t.clientX; pStartY = t.clientY;
@@ -274,7 +277,6 @@ window.addEventListener('touchmove', e => {
 }, { passive: false });
 window.addEventListener('touchend', () => isDraggingPanel = false);
 
-// 滑块生成
 function buildSlider(label, val, min, max, cb) {
   let div = document.createElement('div'); div.className = 'setting-row';
   let span = document.createElement('span'); span.innerText = label + ': ';
@@ -286,7 +288,6 @@ function buildSlider(label, val, min, max, cb) {
   return div;
 }
 
-// 绑定拖拽与选中 (注意：主角和假怪去掉了拖拽逻辑)
 function setupDragAndSelect(el, targetName) {
   el.addEventListener('touchstart', e => {
     if (!settings.isLayoutMode) return;
@@ -310,7 +311,6 @@ function setupDragAndSelect(el, targetName) {
   }, { passive: false });
 }
 
-// 只有这些允许拖拽
 setupDragAndSelect(uiAvatar, 'avatar');
 setupDragAndSelect(uiHpBar, 'hpBar');
 setupDragAndSelect(uiJoy, 'joy');
@@ -319,19 +319,15 @@ setupDragAndSelect(btnB, 'btnB');
 setupDragAndSelect(btnSettings, 'gear');
 setupDragAndSelect(minimapContainer, 'map');
 
-// 主角和假怪只能点击高亮，不能拖拽 (通过 PointerEvents: none 已经让他们不可点，但为了高亮，我们可以用事件委托)
 cvs.addEventListener('touchstart', e => {
   if (!settings.isLayoutMode) return;
   const t = e.changedTouches[0], tx = t.clientX, ty = t.clientY;
-  
-  // 命中主角预览
   if (Math.hypot(tx - W/2, ty - H/2) < 20) {
     document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
     uiPlayerPreview.classList.add('dragging');
     selectUIElement('player');
     e.preventDefault(); return;
   }
-  // 命中假怪
   if (Math.hypot(tx - (W/2 + 100), ty - H/2) < 25) {
     document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
     uiFakeMonster.classList.add('dragging');
@@ -342,11 +338,9 @@ cvs.addEventListener('touchstart', e => {
 
 function selectUIElement(target) {
   dynamicSettings.innerHTML = '';
-  if (target === 'player') {
-    dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">主角预览</h3><p style="font-size:12px;color:#aaa;">固定在屏幕中央</p>';
-  } else if (target === 'fakeMonster') {
-    dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">假怪预览</h3><p style="font-size:12px;color:#aaa;">固定在屏幕右侧</p>';
-  } else if (target === 'avatar') {
+  if (target === 'player') { dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">主角预览</h3><p style="font-size:12px;color:#aaa;">固定在屏幕中央</p>'; }
+  else if (target === 'fakeMonster') { dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">假怪预览</h3><p style="font-size:12px;color:#aaa;">固定在屏幕右侧</p>'; }
+  else if (target === 'avatar') {
     dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">头像设置</h3>';
     dynamicSettings.appendChild(buildSlider('大小', settings.avatarCfg.size, .5, 1.5, v => { settings.avatarCfg.size = v; updateDOMUI(); }));
   } else if (target === 'hpBar') {
@@ -376,7 +370,6 @@ function selectUIElement(target) {
   }
 }
 
-// 绘制背景
 function loop() {
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#1a1a2e'; ctx.fillRect(0, 0, W, H);
