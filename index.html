@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极完美自定义版</title>
+<title>终极完美自定义版 (1.5s 慢速反馈)</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: sans-serif; color: #fff;}
 canvas { display: block; }
 
-/* ===== 核心：所有 UI 元素共用这套样式，保证绝对一致 ===== */
+/* ===== 核心：所有 UI 元素 ===== */
 .ui-node {
   position: fixed;
   display: flex;
@@ -18,26 +18,27 @@ canvas { display: block; }
   font-weight: bold;
   z-index: 10;
   border-radius: 50%;
-  /* 预留透明边框，防止选中时发生 1px 抖动 */
+  /* 预留透明边框 */
   border: 2px solid transparent; 
-  /* 极速的按压缩小、透明度变化 */
-  transition: transform 0.1s ease, opacity 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+  /* 1.5秒的极慢淡入淡出 */
+  transition: transform 0.1s ease, opacity 1.5s ease, border-color 1.5s ease, box-shadow 1.5s ease;
 }
 
-/* 按下时的微缩与透明度降至 50% */
+/* 按下时的微缩与透明度瞬间降至 50% */
 .ui-node.pressed {
   transform: scale(0.94) !important;
   opacity: 0.5 !important;
+  transition: transform 0.1s ease, opacity 0.1s ease; /* 按下的反馈要快 */
 }
 
-/* 绝对贴边、完美发光、极度清晰的黄线 */
+/* 贴合发光黄线 (1.5秒过渡) */
 .ui-node.dragging {
   border: 2px dashed #ffd93d !important;
   box-shadow: 0 0 15px #ffd93d !important;
-  opacity: 1 !important; /* 选中时恢复100%不透明 */
+  opacity: 1 !important; 
 }
 
-/* ===== 各个元素的具体定位 ===== */
+/* ===== 各个元素定位 ===== */
 #btnA { width: 70px; height: 70px; border: 2px solid rgba(255,255,255,.5); bottom: 120px; right: 30px; font-size: 28px; }
 #btnB { width: 70px; height: 70px; border: 2px solid rgba(255,255,255,.5); bottom: 30px; right: 120px; font-size: 28px; }
 #btnSettings { width: 45px; height: 45px; border-radius: 12px; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5); top: 20px; right: 20px; font-size: 24px; z-index: 100; cursor: pointer; }
@@ -73,20 +74,19 @@ canvas { display: block; }
 #minimapContainer {
   position: fixed; top: 20px; right: 80px; width: 80px; height: 80px; border-radius: 10px;
   border: 2px solid rgba(255,255,255,.6); overflow: hidden; z-index: 50; background: #000;
-  transition: transform 0.1s ease, opacity 0.1s ease;
 }
 #minimapCanvas { width: 100%; height: 100%; display: block; }
 
-/* 假怪与主角预览 (Canvas 里的 DOM 替代) */
-#uiPlayerPreview { width: 32px; height: 32px; background: #4dabf7; border: 2px solid #163f63; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; }
-#uiFakeMonster { width: 40px; height: 40px; background: #888; border: 2px solid rgba(0,0,0,0.7); left: calc(50% + 100px); top: 50%; transform: translate(-50%, -50%); z-index: 5; }
+/* 固定不动的中心主角和假怪 */
+#uiPlayerPreview { width: 32px; height: 32px; background: #4dabf7; border: 2px solid #163f63; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;}
+#uiFakeMonster { width: 40px; height: 40px; background: #888; border: 2px solid rgba(0,0,0,0.7); left: calc(50% + 100px); top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;}
 
-/* ===== 面板样式 ===== */
+/* ===== 面板 ===== */
 .panel {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.9);
   opacity: 0; pointer-events: none; background: rgba(20,25,40,.95); border: 2px solid #4dabf7;
   border-radius: 20px; padding: 20px; z-index: 200; display: flex; flex-direction: column; gap: 12px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.8); transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s, height .25s ease;
+  box-shadow: 0 10px 30px rgba(0,0,0,.8); transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s;
 }
 .panel.show { transform: translate(-50%,-50%) scale(1); opacity: 1; pointer-events: auto; }
 .panel h2 { margin: 0 0 10px 0; text-align: center; color: #4dabf7; font-size: 20px; }
@@ -101,10 +101,11 @@ canvas { display: block; }
 .close-x { position: absolute; top: 10px; right: 15px; font-size: 24px; color: #ff6b9d; cursor: pointer; font-weight: bold; }
 #settingsPanel { width: 85%; max-width: 350px; }
 
+/* 自定义面板 */
 #layoutPanel {
   top: 15px; left: 15px; transform: scale(.9); opacity: 0; pointer-events: none; padding: 15px;
   width: 240px; border-color: #ffd93d; border-radius: 15px;
-  transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s, height .25s ease;
+  transition: transform .25s cubic-bezier(.175,.885,.32,1.275), opacity .25s;
 }
 #layoutPanel.show { transform: scale(1); opacity: 1; pointer-events: auto; }
 #layoutPanel.collapsed .panel-content { display: none; }
@@ -118,17 +119,25 @@ canvas { display: block; }
 .dynamic-inner { transition: opacity .18s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
-#exitLayoutMode {
-  width: 100%; padding: 10px; border-radius: 10px; border: none; background: #ff6b9d; color: #fff;
-  font-weight: bold; margin-top: 10px; transition: transform .1s ease, opacity .1s ease;
+/* 滑块去灰线 */
+input[type="range"] { -webkit-appearance: none; background: transparent; outline: none; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(77,171,247,0.2); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #4dabf7; margin-top: -5px; }
+
+/* 底部按钮区 */
+.btn-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+#exitLayoutMode, #cancelExitMode {
+  width: 100%; padding: 10px; border-radius: 10px; border: none; color: #fff;
+  font-weight: bold; transition: transform .1s ease, opacity .1s ease;
 }
-#exitLayoutMode:active { transform: scale(.94); opacity: 0.5; }
+#exitLayoutMode { background: #ff6b9d; }
+#cancelExitMode { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); }
+#exitLayoutMode:active, #cancelExitMode:active { transform: scale(.94); opacity: 0.5; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
-<!-- 所有 UI 全部改为 DOM -->
 <div id="uiPlayerPreview" class="ui-node"></div>
 <div id="uiFakeMonster" class="ui-node"></div>
 <div id="uiJoy" class="ui-node"><div id="uiJoyHead"></div></div>
@@ -157,7 +166,10 @@ canvas { display: block; }
     <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
     <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
   </div>
-  <button id="exitLayoutMode">保存并退出</button>
+  <div class="btn-wrap">
+    <button id="exitLayoutMode">保存并退出</button>
+    <button id="cancelExitMode">不保存退出</button>
+  </div>
 </div>
 
 <script>
@@ -203,7 +215,6 @@ let settings = {
   hpBarCfg: { size: 1, alpha: 1, showNumber: true },
   joyCfg: { size: 1, alpha: 1, showHead: true },
   btnACfg: { size: 1, alpha: 1 }, btnBCfg: { size: 1, alpha: 1 },
-  monstCfg: { alpha: 1, showHpBar: true, showHpNum: true },
   gearCfg: { size: 1, alpha: 1 }, mapCfg: { size: 1, alpha: 1 }
 };
 
@@ -215,7 +226,7 @@ function bindPress(el) {
 }
 [uiPlayerPreview, uiFakeMonster, uiAvatar, uiHpBar, uiJoy, btnA, btnB, btnSettings, minimapContainer].forEach(bindPress);
 
-// 初始化位置
+// 初始化样式
 function updateDOMUI() {
   uiAvatar.style.transform = `scale(${settings.avatarCfg.size})`;
   uiHpBar.style.transform = `scale(${settings.hpBarCfg.size})`;
@@ -230,7 +241,6 @@ function updateDOMUI() {
 }
 updateDOMUI();
 
-// 面板开关
 function openSettingsPanel() { settingsPanel.classList.add('show'); }
 function closeSettingsPanel() { settingsPanel.classList.remove('show'); }
 btnSettings.onclick = () => { if (!settings.isLayoutMode) openSettingsPanel(); };
@@ -243,12 +253,16 @@ document.getElementById('exitLayoutMode').onclick = () => {
   layoutPanel.classList.remove('show'); settings.isLayoutMode = false;
   document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
 };
+document.getElementById('cancelExitMode').onclick = () => {
+  layoutPanel.classList.remove('show'); settings.isLayoutMode = false;
+  document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+};
 document.getElementById('toggleCollapse').onclick = () => {
   layoutPanel.classList.toggle('collapsed');
   document.getElementById('toggleCollapse').innerText = layoutPanel.classList.contains('collapsed') ? '▲' : '▼';
 };
 
-// 面板自身拖拽
+// 面板拖动
 let isDraggingPanel = false, pStartX, pStartY, pInitX, pInitY;
 document.getElementById('layoutPanel-header').addEventListener('touchstart', e => {
   isDraggingPanel = true; let t = e.touches[0]; pStartX = t.clientX; pStartY = t.clientY;
@@ -272,16 +286,15 @@ function buildSlider(label, val, min, max, cb) {
   return div;
 }
 
-// 绑定元素的拖拽与选中
-function setupDragAndSelect(el, targetName, onSelect) {
+// 绑定拖拽与选中 (注意：主角和假怪去掉了拖拽逻辑)
+function setupDragAndSelect(el, targetName) {
   el.addEventListener('touchstart', e => {
     if (!settings.isLayoutMode) return;
     e.preventDefault(); e.stopPropagation();
     
-    // 互斥高亮
     document.querySelectorAll('.dragging').forEach(node => node.classList.remove('dragging'));
     el.classList.add('dragging');
-    selectUIElement(targetName, onSelect);
+    selectUIElement(targetName);
     
     let t = e.touches[0], startX = t.clientX, startY = t.clientY;
     let rect = el.getBoundingClientRect();
@@ -297,7 +310,7 @@ function setupDragAndSelect(el, targetName, onSelect) {
   }, { passive: false });
 }
 
-// 绑定
+// 只有这些允许拖拽
 setupDragAndSelect(uiAvatar, 'avatar');
 setupDragAndSelect(uiHpBar, 'hpBar');
 setupDragAndSelect(uiJoy, 'joy');
@@ -305,15 +318,34 @@ setupDragAndSelect(btnA, 'btnA');
 setupDragAndSelect(btnB, 'btnB');
 setupDragAndSelect(btnSettings, 'gear');
 setupDragAndSelect(minimapContainer, 'map');
-setupDragAndSelect(uiPlayerPreview, 'player');
-setupDragAndSelect(uiFakeMonster, 'fakeMonster');
 
-function selectUIElement(target, callback) {
+// 主角和假怪只能点击高亮，不能拖拽 (通过 PointerEvents: none 已经让他们不可点，但为了高亮，我们可以用事件委托)
+cvs.addEventListener('touchstart', e => {
+  if (!settings.isLayoutMode) return;
+  const t = e.changedTouches[0], tx = t.clientX, ty = t.clientY;
+  
+  // 命中主角预览
+  if (Math.hypot(tx - W/2, ty - H/2) < 20) {
+    document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+    uiPlayerPreview.classList.add('dragging');
+    selectUIElement('player');
+    e.preventDefault(); return;
+  }
+  // 命中假怪
+  if (Math.hypot(tx - (W/2 + 100), ty - H/2) < 25) {
+    document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+    uiFakeMonster.classList.add('dragging');
+    selectUIElement('fakeMonster');
+    e.preventDefault(); return;
+  }
+});
+
+function selectUIElement(target) {
   dynamicSettings.innerHTML = '';
   if (target === 'player') {
-    dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">主角预览</h3><p style="font-size:12px;color:#aaa;">在场景中拖拽可移动</p>';
+    dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">主角预览</h3><p style="font-size:12px;color:#aaa;">固定在屏幕中央</p>';
   } else if (target === 'fakeMonster') {
-    dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">假怪预览</h3><p style="font-size:12px;color:#aaa;">在场景中拖拽可移动</p>';
+    dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">假怪预览</h3><p style="font-size:12px;color:#aaa;">固定在屏幕右侧</p>';
   } else if (target === 'avatar') {
     dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">头像设置</h3>';
     dynamicSettings.appendChild(buildSlider('大小', settings.avatarCfg.size, .5, 1.5, v => { settings.avatarCfg.size = v; updateDOMUI(); }));
@@ -344,7 +376,7 @@ function selectUIElement(target, callback) {
   }
 }
 
-// 渲染背景（不需要画UI了，因为都在DOM里）
+// 绘制背景
 function loop() {
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#1a1a2e'; ctx.fillRect(0, 0, W, H);
