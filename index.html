@@ -11,7 +11,7 @@ canvas { display: block; }
 .ui-btn {
   position: fixed; display: flex; justify-content: center; align-items: center;
   font-weight: bold; z-index: 10; border-radius: 50%; border: 2px solid rgba(255,255,255,.5);
-  transition: transform .18s ease, opacity .18s ease;
+  transition: transform .12s ease, opacity .18s ease;
 }
 /* 所有元素的微缩反馈 */
 .ui-btn.pressed { transform: scale(.94) !important; }
@@ -21,14 +21,14 @@ canvas { display: block; }
   position: fixed; top: 20px; right: 20px; width: 45px; height: 45px; border-radius: 12px;
   background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5);
   display: flex; justify-content: center; align-items: center; font-size: 24px; z-index: 100;
-  cursor: pointer; transition: transform .18s ease, opacity .18s ease;
+  cursor: pointer; transition: transform .12s ease, opacity .18s ease;
 }
 #btnSettings.pressed { transform: scale(.94) !important; }
 
 #minimapContainer {
   position: fixed; top: 20px; right: 80px; width: 80px; height: 80px; border-radius: 10px;
   border: 2px solid rgba(255,255,255,.6); overflow: hidden; z-index: 50; background: #000;
-  transition: width .25s ease, height .25s ease, top .25s ease, left .25s ease, right .25s ease, transform .18s ease, opacity .18s ease;
+  transition: width .25s ease, height .25s ease, top .25s ease, left .25s ease, right .25s ease, transform .12s ease, opacity .18s ease;
 }
 #minimapContainer.pressed { transform: scale(.94) !important; }
 #minimapCanvas { width: 100%; height: 100%; display: block; }
@@ -67,14 +67,12 @@ canvas { display: block; }
 .dynamic-inner { transition: opacity .18s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
-/* 保存退出按钮，去掉了外面的 #exitWrap 边框，直接是按钮 */
 #exitLayoutMode {
   width: 100%; padding: 10px; border-radius: 10px; border: none; background: #ff6b9d; color: #fff;
   font-weight: bold; margin-top: 10px; transition: transform .12s ease;
 }
 #exitLayoutMode:active { transform: scale(.94); }
 
-/* DOM 高亮框 */
 .dragging { border: 2px dashed #ffd93d !important; box-shadow: 0 0 15px #ffd93d; z-index: 999; }
 </style>
 </head>
@@ -113,7 +111,6 @@ const minimapContainer = document.getElementById('minimapContainer');
 const minimapCanvas = document.getElementById('minimapCanvas');
 const mmCtx = minimapCanvas.getContext('2d');
 
-// 全局高清 DPR 渲染
 let W, H, dpr;
 function resize() {
   dpr = window.devicePixelRatio || 1;
@@ -136,8 +133,7 @@ function syncMinimapSize() {
   minimapCanvas.style.height = r.height + 'px';
   mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-resize();
-window.addEventListener('resize', resize);
+resize(); window.addEventListener('resize', resize);
 
 const WORLD = 3000;
 let settings = {
@@ -149,27 +145,26 @@ let settings = {
 };
 
 const uiPos = { avatar: { x: 60, y: 60 }, hpBar: { x: 90, y: 60 }, joy: { x: 100, y: null } };
-const cur = { joySize: 1, joyAlpha: 1, avatarSize: 1, avatarAlpha: 1, hpSize: 1, hpAlpha: 1 };
-const hl = { avatar: 0, hpBar: 0, joy: 0, fakeMonster: 0 };
+const cur = { joySize: 1, joyAlpha: 1, avatarSize: 1, avatarAlpha: 1, hpSize: 1, hpAlpha: 1, playerSize: 1 };
+const hl = { avatar: 0, hpBar: 0, joy: 0, fakeMonster: 0, player: 0 };
 let hlTarget = null;
 
 const btnA = document.getElementById('btnA'), btnB = document.getElementById('btnB'), btnSettings = document.getElementById('btnSettings');
 const settingsPanel = document.getElementById('settingsPanel'), layoutPanel = document.getElementById('layoutPanel'), dynamicSettings = document.getElementById('dynamicSettings');
 
 function animatePanelHeight() {
-  const target = layoutPanel.querySelector('.panel-content').scrollHeight + 30;
+  // 留出 50px 的绝对底部空间
+  const target = layoutPanel.querySelector('.panel-content').scrollHeight + 50;
   layoutPanel.style.height = target + 'px';
 }
 
 function openSettingsPanel() { settingsPanel.classList.add('show'); }
 function closeSettingsPanel() { settingsPanel.classList.remove('show'); }
-
 window.addEventListener('touchstart', e => {
   if (!settingsPanel.classList.contains('show')) return;
   if (settingsPanel.contains(e.target) || e.target === btnSettings) return;
   closeSettingsPanel();
 }, { passive: false });
-
 btnSettings.onclick = () => { if (!settings.isLayoutMode) openSettingsPanel(); };
 
 const btnSetJoy = document.getElementById('setJoyMode'), btnSetKey = document.getElementById('setKeyMode'), btnSetScreen = document.getElementById('setScreen');
@@ -275,6 +270,12 @@ function selectUIElement(target) {
       btn2.onclick = () => { settings.monstCfg.showHpNum = !settings.monstCfg.showHpNum; btn2.innerText = '显示数值: ' + (settings.monstCfg.showHpNum ? '开' : '关'); };
       dynamicSettings.appendChild(btn1); dynamicSettings.appendChild(btn2);
     });
+  } else if (target === 'player') {
+    setDynamicContent('', () => {
+      dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">主角预览</h3>';
+      let btn2 = document.createElement('button'); btn2.innerText = '切换箭头样式';
+      dynamicSettings.appendChild(btn2);
+    });
   } else if (target === 'btnA') {
     btnA.classList.add('dragging');
     setDynamicContent('', () => {
@@ -329,7 +330,6 @@ let last = performance.now();
 function loop(now) {
   let dt = Math.min((now - last) / 16.67, 2); last = now;
   
-  // UI 平滑插值
   cur.joySize += (settings.joyCfg.size - cur.joySize) * .2 * dt;
   cur.joyAlpha += (settings.joyCfg.alpha - cur.joyAlpha) * .2 * dt;
   cur.avatarSize += (settings.avatarCfg.size - cur.avatarSize) * .2 * dt;
@@ -337,18 +337,28 @@ function loop(now) {
   cur.hpSize += (settings.hpBarCfg.size - cur.hpSize) * .2 * dt;
   cur.hpAlpha += (settings.hpBarCfg.alpha - cur.hpAlpha) * .2 * dt;
   
-  for (let k in hl) { hl[k] += ((hlTarget === k ? 1 : 0) - hl[k]) * .2 * dt; }
+  // 快速淡入淡出 (调大了系数 0.35)
+  for (let k in hl) { hl[k] += ((hlTarget === k ? 1 : 0) - hl[k]) * .35 * dt; }
   
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#1a1a2e'; ctx.fillRect(0, 0, W, H);
   
   if (settings.isLayoutMode) {
     drawGridScreen();
-    drawPlayer(uiPos.avatar.x + 40, uiPos.avatar.y + 40, true);
+    
+    // 主角预览固定在屏幕正中心
+    drawPlayer(W / 2, H / 2, true);
+    
+    if (hl.player > 0.01) {
+      ctx.save(); ctx.globalAlpha = hl.player; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+      ctx.beginPath(); ctx.arc(W / 2, H / 2, 16 + 3, 0, 7); ctx.stroke(); ctx.restore();
+    }
+
     let fx = W / 2 + 100, fy = H / 2;
     ctx.beginPath(); ctx.arc(fx, fy, 20, 0, 7); ctx.fillStyle = '#888'; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
     if (hl.fakeMonster > 0.01) {
-      ctx.save(); ctx.globalAlpha = hl.fakeMonster; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(fx, fy, 28, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = hl.fakeMonster; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+      ctx.beginPath(); ctx.arc(fx, fy, 20 + 3, 0, 7); ctx.stroke(); ctx.restore();
     }
     ctx.globalAlpha = settings.monstCfg.alpha;
     if (settings.monstCfg.showHpBar) {
@@ -361,7 +371,8 @@ function loop(now) {
     let jy = uiPos.joy.y !== null ? uiPos.joy.y : H - 120;
     drawJoy(uiPos.joy.x, jy, uiPos.joy.x, jy, 0, 0, 1);
     if (hl.joy > 0.01) {
-      ctx.save(); ctx.globalAlpha = hl.joy; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(uiPos.joy.x, jy, 68, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = hl.joy; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+      ctx.beginPath(); ctx.arc(uiPos.joy.x, jy, 60 + 3, 0, 7); ctx.stroke(); ctx.restore();
     }
     drawPlayerHUD();
   } else {
@@ -385,13 +396,15 @@ function drawPlayerHUD() {
   let avR = 20 * cur.avatarSize;
   ctx.globalAlpha = cur.avatarAlpha; ctx.beginPath(); ctx.arc(uiPos.avatar.x, uiPos.avatar.y, avR, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill(); ctx.strokeStyle = '#163f63'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
   if (hl.avatar > 0.01) {
-    ctx.save(); ctx.globalAlpha = hl.avatar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(uiPos.avatar.x, uiPos.avatar.y, avR + 8, 0, 7); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = hl.avatar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+    ctx.beginPath(); ctx.arc(uiPos.avatar.x, uiPos.avatar.y, avR + 3, 0, 7); ctx.stroke(); ctx.restore();
   }
   let barW = 120 * cur.hpSize, barH = 24 * cur.hpSize;
   ctx.globalAlpha = cur.hpAlpha; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW/2, uiPos.hpBar.y - barH/2, barW, barH, 10); ctx.fill();
   ctx.fillStyle = '#e05353'; ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW/2, uiPos.hpBar.y - barH/2, barW * 0.7, barH, 10); ctx.fill(); ctx.globalAlpha = 1;
   if (hl.hpBar > 0.01) {
-    ctx.save(); ctx.globalAlpha = hl.hpBar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW/2 - 6, uiPos.hpBar.y - barH/2 - 6, barW + 12, barH + 12, 12); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = hl.hpBar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
+    ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW/2 - 3, uiPos.hpBar.y - barH/2 - 3, barW + 6, barH + 6, 12); ctx.stroke(); ctx.restore();
   }
 }
 
@@ -408,6 +421,12 @@ let draggingUI = null, dragUIStartX, dragUIStartY, dragUIInitX, dragUIInitY;
 cvs.addEventListener('touchstart', e => {
   if (!settings.isLayoutMode) return;
   const t = e.changedTouches[0]; const tx = t.clientX, ty = t.clientY;
+  
+  // 主角预览判定
+  if (Math.hypot(tx - W/2, ty - H/2) < 16 + 15) {
+    selectUIElement('player'); e.preventDefault(); return;
+  }
+
   let avR = 20 * cur.avatarSize;
   if (Math.hypot(tx - uiPos.avatar.x, ty - uiPos.avatar.y) < avR + 15) { selectUIElement('avatar'); draggingUI = 'avatar'; dragUIStartX = tx; dragUIStartY = ty; dragUIInitX = uiPos.avatar.x; dragUIInitY = uiPos.avatar.y; e.preventDefault(); return; }
   let hScale = cur.hpSize; let barW = 120 * hScale, barH = 24 * hScale;
