@@ -8,29 +8,31 @@
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: sans-serif; color: #fff;}
 canvas { display: block; }
+
+/* 所有 UI 按钮基础样式 */
 .ui-btn {
   position: fixed; display: flex; justify-content: center; align-items: center;
   font-weight: bold; z-index: 10; border-radius: 50%; border: 2px solid rgba(255,255,255,.5);
-  transition: transform .12s ease, opacity .18s ease;
+  transition: transform .12s ease, opacity .12s ease;
 }
-/* 所有元素的微缩反馈 */
-.ui-btn.pressed { transform: scale(.94) !important; }
+/* 按下微缩与 50% 透明度 */
+.ui-btn.pressed { transform: scale(.94) !important; opacity: 0.5 !important; }
 #btnA { width: 70px; height: 70px; bottom: 120px; right: 30px; font-size: 28px; }
 #btnB { width: 70px; height: 70px; bottom: 30px; right: 120px; font-size: 28px; }
 #btnSettings {
   position: fixed; top: 20px; right: 20px; width: 45px; height: 45px; border-radius: 12px;
   background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5);
   display: flex; justify-content: center; align-items: center; font-size: 24px; z-index: 100;
-  cursor: pointer; transition: transform .12s ease, opacity .18s ease;
+  cursor: pointer; transition: transform .12s ease, opacity .12s ease;
 }
-#btnSettings.pressed { transform: scale(.94) !important; }
+#btnSettings.pressed { transform: scale(.94) !important; opacity: 0.5 !important; }
 
 #minimapContainer {
   position: fixed; top: 20px; right: 80px; width: 80px; height: 80px; border-radius: 10px;
   border: 2px solid rgba(255,255,255,.6); overflow: hidden; z-index: 50; background: #000;
-  transition: width .25s ease, height .25s ease, top .25s ease, left .25s ease, right .25s ease, transform .12s ease, opacity .18s ease;
+  transition: width .25s ease, height .25s ease, top .25s ease, left .25s ease, right .25s ease, transform .12s ease, opacity .12s ease;
 }
-#minimapContainer.pressed { transform: scale(.94) !important; }
+#minimapContainer.pressed { transform: scale(.94) !important; opacity: 0.5 !important; }
 #minimapCanvas { width: 100%; height: 100%; display: block; }
 
 .panel {
@@ -45,9 +47,9 @@ canvas { display: block; }
 .setting-row > span { white-space: nowrap; }
 .setting-row button {
   padding: 8px 12px; border-radius: 10px; border: none; background: #4dabf7; color: #fff;
-  font-weight: bold; cursor: pointer; min-width: 80px; transition: .2s;
+  font-weight: bold; cursor: pointer; min-width: 80px; transition: transform .12s ease, opacity .12s ease;
 }
-.setting-row button:active { transform: scale(.95); }
+.setting-row button:active { transform: scale(.94); opacity: 0.5; }
 .setting-row input[type="range"] { flex: 1; margin: 0 10px; accent-color: #4dabf7; }
 .pct-value { cursor: pointer; color: #4dabf7; font-weight: bold; border-bottom: 1px dashed #4dabf7; min-width: 42px; text-align: center; }
 .close-x { position: absolute; top: 10px; right: 15px; font-size: 24px; color: #ff6b9d; cursor: pointer; font-weight: bold; }
@@ -61,17 +63,41 @@ canvas { display: block; }
 #layoutPanel.show { transform: scale(1); opacity: 1; pointer-events: auto; }
 #layoutPanel.collapsed .panel-content { display: none; }
 #layoutPanel.collapsed h2 { margin: 0; font-size: 16px; }
-#toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; }
+
+#toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; transition: transform .12s ease, opacity .12s ease; }
+#toggleCollapse:active { transform: scale(.94); opacity: 0.5; }
+
 #layoutPanel-header { cursor: move; display: flex; justify-content: space-between; align-items: center; width: 100%; border-bottom: 1px solid rgba(255,255,255,.2); padding-bottom: 5px; margin-bottom: 10px; }
 
+/* 动态内容区 */
 .dynamic-inner { transition: opacity .18s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
-#exitLayoutMode {
-  width: 100%; padding: 10px; border-radius: 10px; border: none; background: #ff6b9d; color: #fff;
-  font-weight: bold; margin-top: 10px; transition: transform .12s ease;
+/* 核心修复：给底部留出绝对安全的空间 */
+.panel-content {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 10px;
 }
-#exitLayoutMode:active { transform: scale(.94); }
+#layoutContent {
+  max-height: 60vh; /* 限制最大高度 */
+  overflow-y: auto; /* 内容超出时滚动 */
+  padding-bottom: 60px; /* 给按钮留空 */
+}
+/* 隐藏滚动条，保持美观 */
+#layoutContent::-webkit-scrollbar { width: 4px; }
+#layoutContent::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+#exitLayoutMode {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  right: 15px;
+  width: calc(100% - 30px);
+  padding: 10px; border-radius: 10px; border: none; background: #ff6b9d; color: #fff;
+  font-weight: bold; transition: transform .12s ease, opacity .12s ease;
+}
+#exitLayoutMode:active { transform: scale(.94); opacity: 0.5; }
 
 .dragging { border: 2px dashed #ffd93d !important; box-shadow: 0 0 15px #ffd93d; z-index: 999; }
 </style>
@@ -100,8 +126,8 @@ canvas { display: block; }
   <div class="panel-content" id="layoutContent">
     <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
     <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
-    <button id="exitLayoutMode">保存并退出</button>
   </div>
+  <button id="exitLayoutMode">保存并退出</button>
 </div>
 
 <script>
@@ -152,10 +178,23 @@ let hlTarget = null;
 const btnA = document.getElementById('btnA'), btnB = document.getElementById('btnB'), btnSettings = document.getElementById('btnSettings');
 const settingsPanel = document.getElementById('settingsPanel'), layoutPanel = document.getElementById('layoutPanel'), dynamicSettings = document.getElementById('dynamicSettings');
 
+// 点击时让 DOM 按钮有微缩反馈
+btnA.addEventListener('touchstart', () => btnA.classList.add('pressed'));
+btnA.addEventListener('touchend', () => btnA.classList.remove('pressed'));
+btnA.addEventListener('touchcancel', () => btnA.classList.remove('pressed'));
+btnB.addEventListener('touchstart', () => btnB.classList.add('pressed'));
+btnB.addEventListener('touchend', () => btnB.classList.remove('pressed'));
+btnB.addEventListener('touchcancel', () => btnB.classList.remove('pressed'));
+btnSettings.addEventListener('touchstart', () => btnSettings.classList.add('pressed'));
+btnSettings.addEventListener('touchend', () => btnSettings.classList.remove('pressed'));
+btnSettings.addEventListener('touchcancel', () => btnSettings.classList.remove('pressed'));
+minimapContainer.addEventListener('touchstart', () => minimapContainer.classList.add('pressed'));
+minimapContainer.addEventListener('touchend', () => minimapContainer.classList.remove('pressed'));
+minimapContainer.addEventListener('touchcancel', () => minimapContainer.classList.remove('pressed'));
+
 function animatePanelHeight() {
-  // 留出 50px 的绝对底部空间
-  const target = layoutPanel.querySelector('.panel-content').scrollHeight + 50;
-  layoutPanel.style.height = target + 'px';
+  // 高度自动，不再强行算高度，因为按钮用 absolute 固定在底边，内容用 overflow 滚动
+  layoutPanel.style.height = '';
 }
 
 function openSettingsPanel() { settingsPanel.classList.add('show'); }
@@ -230,7 +269,7 @@ function updateUIVisuals() {
 
 function setDynamicContent(html, build) {
   dynamicSettings.classList.add('fade');
-  setTimeout(() => { dynamicSettings.innerHTML = html; if (build) build(); dynamicSettings.classList.remove('fade'); animatePanelHeight(); }, 180);
+  setTimeout(() => { dynamicSettings.innerHTML = html; if (build) build(); dynamicSettings.classList.remove('fade'); }, 180);
 }
 
 function selectUIElement(target) {
@@ -314,6 +353,7 @@ function initDrag(el, type) {
     let t = e.touches[0], startX = t.clientX, startY = t.clientY;
     let rect = el.getBoundingClientRect();
     selectUIElement(type);
+    // 这里按下时也触发微缩反馈
     el.classList.add('pressed');
     function onMove(me) {
       let mt = me.touches[0];
@@ -349,6 +389,7 @@ function loop(now) {
     // 主角预览固定在屏幕正中心
     drawPlayer(W / 2, H / 2, true);
     
+    // 贴合边缘 + 阴影发光
     if (hl.player > 0.01) {
       ctx.save(); ctx.globalAlpha = hl.player; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
       ctx.beginPath(); ctx.arc(W / 2, H / 2, 16 + 3, 0, 7); ctx.stroke(); ctx.restore();
@@ -356,10 +397,12 @@ function loop(now) {
 
     let fx = W / 2 + 100, fy = H / 2;
     ctx.beginPath(); ctx.arc(fx, fy, 20, 0, 7); ctx.fillStyle = '#888'; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+    
     if (hl.fakeMonster > 0.01) {
       ctx.save(); ctx.globalAlpha = hl.fakeMonster; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
       ctx.beginPath(); ctx.arc(fx, fy, 20 + 3, 0, 7); ctx.stroke(); ctx.restore();
     }
+    
     ctx.globalAlpha = settings.monstCfg.alpha;
     if (settings.monstCfg.showHpBar) {
       let w = 30, barY = fy + 20 + 6;
@@ -368,12 +411,15 @@ function loop(now) {
       if (settings.monstCfg.showHpNum) { ctx.fillStyle = '#fff'; ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.fillText('20/40', fx, barY - 4); }
     }
     ctx.globalAlpha = 1;
+    
     let jy = uiPos.joy.y !== null ? uiPos.joy.y : H - 120;
     drawJoy(uiPos.joy.x, jy, uiPos.joy.x, jy, 0, 0, 1);
+    
     if (hl.joy > 0.01) {
       ctx.save(); ctx.globalAlpha = hl.joy; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
       ctx.beginPath(); ctx.arc(uiPos.joy.x, jy, 60 + 3, 0, 7); ctx.stroke(); ctx.restore();
     }
+    
     drawPlayerHUD();
   } else {
     drawGridScreen();
@@ -395,13 +441,16 @@ function drawPlayer(x, y, preview) {
 function drawPlayerHUD() {
   let avR = 20 * cur.avatarSize;
   ctx.globalAlpha = cur.avatarAlpha; ctx.beginPath(); ctx.arc(uiPos.avatar.x, uiPos.avatar.y, avR, 0, 7); ctx.fillStyle = '#4dabf7'; ctx.fill(); ctx.strokeStyle = '#163f63'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+  
   if (hl.avatar > 0.01) {
     ctx.save(); ctx.globalAlpha = hl.avatar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
     ctx.beginPath(); ctx.arc(uiPos.avatar.x, uiPos.avatar.y, avR + 3, 0, 7); ctx.stroke(); ctx.restore();
   }
+  
   let barW = 120 * cur.hpSize, barH = 24 * cur.hpSize;
   ctx.globalAlpha = cur.hpAlpha; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW/2, uiPos.hpBar.y - barH/2, barW, barH, 10); ctx.fill();
   ctx.fillStyle = '#e05353'; ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW/2, uiPos.hpBar.y - barH/2, barW * 0.7, barH, 10); ctx.fill(); ctx.globalAlpha = 1;
+  
   if (hl.hpBar > 0.01) {
     ctx.save(); ctx.globalAlpha = hl.hpBar; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.shadowBlur = 10; ctx.shadowColor = '#ffd93d';
     ctx.beginPath(); ctx.roundRect(uiPos.hpBar.x - barW/2 - 3, uiPos.hpBar.y - barH/2 - 3, barW + 6, barH + 6, 12); ctx.stroke(); ctx.restore();
@@ -422,7 +471,6 @@ cvs.addEventListener('touchstart', e => {
   if (!settings.isLayoutMode) return;
   const t = e.changedTouches[0]; const tx = t.clientX, ty = t.clientY;
   
-  // 主角预览判定
   if (Math.hypot(tx - W/2, ty - H/2) < 16 + 15) {
     selectUIElement('player'); e.preventDefault(); return;
   }
