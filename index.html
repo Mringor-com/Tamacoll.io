@@ -3,38 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极自定义与完美反馈</title>
+<title>完美自定义键位</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: sans-serif; color: #fff;}
 canvas { display: block; }
 
-/* 统一所有 UI 元素的过渡时间 (0.2s) */
 .ui-node {
-  position: fixed;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-weight: bold;
-  z-index: 10;
-  border-radius: 50%;
+  position: fixed; display: flex; justify-content: center; align-items: center;
+  font-weight: bold; z-index: 10; border-radius: 50%;
   border: 2px solid transparent; 
   transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
-
-/* 按下微缩与50%透明度 (0.2s 会有个明显的渐变) */
 .ui-node.pressed {
   transform: scale(0.94) !important;
   opacity: 0.5 !important;
 }
-
 .ui-node.dragging {
   border: 2px dashed #ffd93d !important;
   box-shadow: 0 0 15px #ffd93d !important;
   opacity: 1 !important; 
 }
 
-/* 元素定位 */
 #btnA { width: 70px; height: 70px; border: 2px solid rgba(255,255,255,.5); bottom: 120px; right: 30px; font-size: 28px; }
 #btnB { width: 70px; height: 70px; border: 2px solid rgba(255,255,255,.5); bottom: 30px; right: 120px; font-size: 28px; }
 #btnSettings { width: 45px; height: 45px; border-radius: 12px; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.5); top: 20px; right: 20px; font-size: 24px; z-index: 100; cursor: pointer; }
@@ -53,21 +43,17 @@ canvas { display: block; }
 #uiPlayerPreview { width: 32px; height: 32px; background: #4dabf7; border: 2px solid #163f63; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;}
 #uiFakeMonster { width: 40px; height: 40px; background: #888; border: 2px solid rgba(0,0,0,0.7); left: calc(50% + 100px); top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;}
 
-/* 面板样式，同样改 0.2s */
 .panel {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.9);
   opacity: 0; pointer-events: none; background: rgba(20,25,40,.95); border: 2px solid #4dabf7;
   border-radius: 20px; padding: 20px; z-index: 200; display: flex; flex-direction: column; gap: 12px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.8); transition: transform .2s cubic-bezier(.175,.885,.32,1.275), opacity .2s;
+  box-shadow: 0 10px 30px rgba(0,0,0,.8); transition: transform .2s, opacity .2s;
 }
 .panel.show { transform: translate(-50%,-50%) scale(1); opacity: 1; pointer-events: auto; }
 .panel h2 { margin: 0 0 10px 0; text-align: center; color: #4dabf7; font-size: 20px; }
 .setting-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; width: 100%; gap: 15px; }
 .setting-row > span { white-space: nowrap; }
-.setting-row button {
-  padding: 8px 12px; border-radius: 10px; border: none; background: #4dabf7; color: #fff;
-  font-weight: bold; cursor: pointer; min-width: 80px; transition: transform .2s ease, opacity .2s ease;
-}
+.setting-row button { padding: 8px 12px; border-radius: 10px; border: none; background: #4dabf7; color: #fff; font-weight: bold; cursor: pointer; min-width: 80px; transition: transform .2s, opacity .2s; }
 .setting-row button:active { transform: scale(.94); opacity: 0.5; }
 .pct-value { cursor: pointer; color: #4dabf7; font-weight: bold; border-bottom: 1px dashed #4dabf7; min-width: 42px; text-align: center; }
 .close-x { position: absolute; top: 10px; right: 15px; font-size: 24px; color: #ff6b9d; cursor: pointer; font-weight: bold; }
@@ -76,17 +62,17 @@ canvas { display: block; }
 #layoutPanel {
   top: 15px; left: 15px; transform: scale(.9); opacity: 0; pointer-events: none; padding: 15px;
   width: 240px; border-color: #ffd93d; border-radius: 15px;
-  transition: transform .2s cubic-bezier(.175,.885,.32,1.275), opacity .2s;
+  transition: transform .2s, opacity .2s, height .2s ease; /* 修复：加上 height 过渡 */
 }
 #layoutPanel.show { transform: scale(1); opacity: 1; pointer-events: auto; }
 
-/* 核心修复：收起时隐藏内容并清理高度 */
+/* 抽屉收起过渡 */
+.panel-content, .btn-wrap { transition: opacity .2s ease, max-height .2s ease; overflow: hidden; max-height: 1000px; }
 #layoutPanel.collapsed .panel-content,
-#layoutPanel.collapsed .btn-wrap { display: none; }
-#layoutPanel.collapsed { height: 60px !important; padding-bottom: 15px; }
+#layoutPanel.collapsed .btn-wrap { max-height: 0; opacity: 0; margin: 0; padding: 0; border: none; }
 #layoutPanel.collapsed h2 { margin: 0; font-size: 16px; }
 
-#toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; transition: transform .2s ease, opacity .2s ease; }
+#toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; transition: transform .2s, opacity .2s; }
 #toggleCollapse:active { transform: scale(.94); opacity: 0.5; }
 
 #layoutPanel-header { cursor: move; display: flex; justify-content: space-between; align-items: center; width: 100%; border-bottom: 1px solid rgba(255,255,255,.2); padding-bottom: 5px; margin-bottom: 10px; }
@@ -99,10 +85,7 @@ input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius:
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #4dabf7; margin-top: -5px; }
 
 .btn-wrap { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-#exitLayoutMode, #cancelExitMode {
-  width: 100%; padding: 10px; border-radius: 10px; border: none; color: #fff;
-  font-weight: bold; transition: transform .2s ease, opacity .2s ease;
-}
+#exitLayoutMode, #cancelExitMode { width: 100%; padding: 10px; border-radius: 10px; border: none; color: #fff; font-weight: bold; transition: transform .2s, opacity .2s; }
 #exitLayoutMode { background: #ff6b9d; }
 #cancelExitMode { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); }
 #exitLayoutMode:active, #cancelExitMode:active { transform: scale(.94); opacity: 0.5; }
@@ -115,10 +98,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16
 <div id="uiFakeMonster" class="ui-node"></div>
 <div id="uiJoy" class="ui-node"><div id="uiJoyHead"></div></div>
 <div id="uiAvatar" class="ui-node"></div>
-<div id="uiHpBar" class="ui-node">
-  <div id="uiHpBarFill"></div>
-  <div id="uiHpBarText">70/100</div>
-</div>
+<div id="uiHpBar" class="ui-node"><div id="uiHpBarFill"></div><div id="uiHpBarText">70/100</div></div>
 <div id="btnA" class="ui-node">A</div>
 <div id="btnB" class="ui-node">B</div>
 <div id="btnSettings" class="ui-node">⚙️</div>
@@ -135,7 +115,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16
     <h2>调整键位</h2>
     <button id="toggleCollapse">▼</button>
   </div>
-  <div class="panel-content" id="layoutContent" style="display:flex; flex-direction:column; overflow-y:auto; max-height: 50vh;">
+  <div class="panel-content" id="layoutContent" style="display:flex; flex-direction:column;">
     <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
     <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
   </div>
@@ -191,37 +171,36 @@ let settings = {
   gearCfg: { size: 1, alpha: 1 }, mapCfg: { size: 1, alpha: 1 }
 };
 
-// 备份机制
+// 备份系统
 let backupSettings, backupPositions = {};
 
 function backupAll() {
   backupSettings = JSON.parse(JSON.stringify(settings));
   backupPositions = {
-    avatar: { left: uiAvatar.style.left, top: uiAvatar.style.top },
-    hpBar: { left: uiHpBar.style.left, top: uiHpBar.style.top },
-    joy: { left: uiJoy.style.left, top: uiJoy.style.top },
-    btnA: { left: btnA.style.left, top: btnA.style.top, bottom: btnA.style.bottom, right: btnA.style.right },
-    btnB: { left: btnB.style.left, top: btnB.style.top, bottom: btnB.style.bottom, right: btnB.style.right },
-    gear: { left: btnSettings.style.left, top: btnSettings.style.top, bottom: btnSettings.style.bottom, right: btnSettings.style.right },
-    map: { left: minimapContainer.style.left, top: minimapContainer.style.top, bottom: minimapContainer.style.bottom, right: minimapContainer.style.right }
+    avatar: { left: uiAvatar.style.left, top: uiAvatar.style.top, transform: uiAvatar.style.transform },
+    hpBar: { left: uiHpBar.style.left, top: uiHpBar.style.top, transform: uiHpBar.style.transform },
+    joy: { left: uiJoy.style.left, top: uiJoy.style.top, transform: uiJoy.style.transform },
+    btnA: { left: btnA.style.left, top: btnA.style.top, bottom: btnA.style.bottom, right: btnA.style.right, transform: btnA.style.transform },
+    btnB: { left: btnB.style.left, top: btnB.style.top, bottom: btnB.style.bottom, right: btnB.style.right, transform: btnB.style.transform },
+    gear: { left: btnSettings.style.left, top: btnSettings.style.top, bottom: btnSettings.style.bottom, right: btnSettings.style.right, transform: btnSettings.style.transform },
+    map: { left: minimapContainer.style.left, top: minimapContainer.style.top, bottom: minimapContainer.style.bottom, right: minimapContainer.style.right, transform: minimapContainer.style.transform }
   };
 }
 
 function restoreAll() {
   settings = JSON.parse(JSON.stringify(backupSettings));
-  uiAvatar.style.left = backupPositions.avatar.left; uiAvatar.style.top = backupPositions.avatar.top;
-  uiHpBar.style.left = backupPositions.hpBar.left; uiHpBar.style.top = backupPositions.hpBar.top;
-  uiJoy.style.left = backupPositions.joy.left; uiJoy.style.top = backupPositions.joy.top;
+  uiAvatar.style.left = backupPositions.avatar.left; uiAvatar.style.top = backupPositions.avatar.top; uiAvatar.style.transform = backupPositions.avatar.transform;
+  uiHpBar.style.left = backupPositions.hpBar.left; uiHpBar.style.top = backupPositions.hpBar.top; uiHpBar.style.transform = backupPositions.hpBar.transform;
+  uiJoy.style.left = backupPositions.joy.left; uiJoy.style.top = backupPositions.joy.top; uiJoy.style.transform = backupPositions.joy.transform;
   
-  btnA.style.left = backupPositions.btnA.left; btnA.style.top = backupPositions.btnA.top; btnA.style.bottom = backupPositions.btnA.bottom; btnA.style.right = backupPositions.btnA.right;
-  btnB.style.left = backupPositions.btnB.left; btnB.style.top = backupPositions.btnB.top; btnB.style.bottom = backupPositions.btnB.bottom; btnB.style.right = backupPositions.btnB.right;
-  btnSettings.style.left = backupPositions.gear.left; btnSettings.style.top = backupPositions.gear.top; btnSettings.style.bottom = backupPositions.gear.bottom; btnSettings.style.right = backupPositions.gear.right;
-  minimapContainer.style.left = backupPositions.map.left; minimapContainer.style.top = backupPositions.map.top; minimapContainer.style.bottom = backupPositions.map.bottom; minimapContainer.style.right = backupPositions.map.right;
+  btnA.style.left = backupPositions.btnA.left; btnA.style.top = backupPositions.btnA.top; btnA.style.bottom = backupPositions.btnA.bottom; btnA.style.right = backupPositions.btnA.right; btnA.style.transform = backupPositions.btnA.transform;
+  btnB.style.left = backupPositions.btnB.left; btnB.style.top = backupPositions.btnB.top; btnB.style.bottom = backupPositions.btnB.bottom; btnB.style.right = backupPositions.btnB.right; btnB.style.transform = backupPositions.btnB.transform;
+  btnSettings.style.left = backupPositions.gear.left; btnSettings.style.top = backupPositions.gear.top; btnSettings.style.bottom = backupPositions.gear.bottom; btnSettings.style.right = backupPositions.gear.right; btnSettings.style.transform = backupPositions.gear.transform;
+  minimapContainer.style.left = backupPositions.map.left; minimapContainer.style.top = backupPositions.map.top; minimapContainer.style.bottom = backupPositions.map.bottom; minimapContainer.style.right = backupPositions.map.right; minimapContainer.style.transform = backupPositions.map.transform;
   
   updateDOMUI();
 }
 
-// 绑定按压
 function bindPress(el) {
   el.addEventListener('touchstart', () => el.classList.add('pressed'), { passive: true });
   el.addEventListener('touchend', () => el.classList.remove('pressed'), { passive: true });
@@ -230,16 +209,17 @@ function bindPress(el) {
 [uiPlayerPreview, uiFakeMonster, uiAvatar, uiHpBar, uiJoy, btnA, btnB, btnSettings, minimapContainer].forEach(bindPress);
 
 function updateDOMUI() {
-  uiAvatar.style.transform = `scale(${settings.avatarCfg.size})`;
-  uiHpBar.style.transform = `scale(${settings.hpBarCfg.size})`;
+  // 修复：同步更新大小比例，不覆盖位移
+  uiAvatar.style.transform = uiAvatar.style.transform.replace(/scale\([^)]+\)/, `scale(${settings.avatarCfg.size})`);
+  uiHpBar.style.transform = uiHpBar.style.transform.replace(/scale\([^)]+\)/, `scale(${settings.hpBarCfg.size})`);
   document.getElementById('uiHpBarText').style.display = settings.hpBarCfg.showNumber ? 'block' : 'none';
   
-  uiJoy.style.transform = `scale(${settings.joyCfg.size})`;
+  uiJoy.style.transform = uiJoy.style.transform.replace(/scale\([^)]+\)/, `scale(${settings.joyCfg.size})`);
   document.getElementById('uiJoyHead').style.display = settings.joyCfg.showHead ? 'block' : 'none';
 
-  btnA.style.transform = `scale(${settings.btnACfg.size})`;
-  btnB.style.transform = `scale(${settings.btnBCfg.size})`;
-  btnSettings.style.transform = `scale(${settings.gearCfg.size})`;
+  btnA.style.transform = btnA.style.transform.replace(/scale\([^)]+\)/, `scale(${settings.btnACfg.size})`);
+  btnB.style.transform = btnB.style.transform.replace(/scale\([^)]+\)/, `scale(${settings.btnBCfg.size})`);
+  btnSettings.style.transform = btnSettings.style.transform.replace(/scale\([^)]+\)/, `scale(${settings.gearCfg.size})`);
 }
 updateDOMUI();
 
@@ -249,7 +229,7 @@ btnSettings.onclick = () => { if (!settings.isLayoutMode) openSettingsPanel(); }
 
 document.getElementById('enterLayoutMode').onclick = () => {
   closeSettingsPanel(); layoutPanel.classList.add('show'); settings.isLayoutMode = true;
-  backupAll(); // 进来时备份
+  backupAll();
   dynamicSettings.innerHTML = '<p style="font-size:12px;color:#aaa;">点击场景元素进行专属调整</p>';
 };
 document.getElementById('exitLayoutMode').onclick = () => {
@@ -259,7 +239,7 @@ document.getElementById('exitLayoutMode').onclick = () => {
 document.getElementById('cancelExitMode').onclick = () => {
   layoutPanel.classList.remove('show'); settings.isLayoutMode = false;
   document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
-  restoreAll(); // 恢复备份
+  restoreAll(); // 恢复位置
 };
 document.getElementById('toggleCollapse').onclick = () => {
   layoutPanel.classList.toggle('collapsed');
