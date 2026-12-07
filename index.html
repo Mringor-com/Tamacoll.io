@@ -3,25 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极完美版</title>
+<title>终极完美重构版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: sans-serif; color: #fff;}
 canvas { display: block; }
 
-/* ===== UI 元素基础 ===== */
+/* ===== 所有 UI 元素的基础样式 ===== */
 .ui-node {
   position: fixed; display: flex; justify-content: center; align-items: center;
   font-weight: bold; z-index: 10; border-radius: 50%;
   border: 2px solid transparent; 
-  /* 核心：锁定中心点，缩小放大绝对不偏 */
   transform-origin: center center; 
   transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
+/* 按下时的微缩与透明度减半 */
 .ui-node.pressed { transform: scale(0.94) !important; opacity: 0.5 !important; }
+/* 选中时的黄线 */
 .ui-node.dragging { border: 2px dashed #ffd93d !important; box-shadow: 0 0 15px #ffd93d !important; opacity: 1 !important; }
 
-/* 绝对不重叠的初始位置 */
+/* ===== 绝对不重叠的主界面初始排布 ===== */
 #uiAvatar { width: 40px; height: 40px; background: #4dabf7; border: 2px solid #163f63; top: 30px; left: 20px; }
 #uiHpBar { width: 120px; height: 24px; border-radius: 10px; background: rgba(0,0,0,.5); border: 2px solid transparent; top: 30px; left: 80px; overflow: hidden; }
 #uiHpBarFill { position: absolute; left: 0; top: 0; bottom: 0; background: #e05353; width: 70%; }
@@ -40,7 +41,7 @@ canvas { display: block; }
 #uiPlayerPreview { width: 32px; height: 32px; background: #4dabf7; border: 2px solid #163f63; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none;}
 #uiFakeMonster { width: 40px; height: 40px; background: #888; border: 2px solid rgba(0,0,0,0.7); left: calc(50% + 100px); top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; display: none; }
 
-/* ===== 面板 ===== */
+/* ===== 面板基础 ===== */
 .panel {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.9);
   opacity: 0; pointer-events: none; background: rgba(20,25,40,.95); border: 2px solid #4dabf7;
@@ -57,29 +58,31 @@ canvas { display: block; }
 .close-x { position: absolute; top: 10px; right: 15px; font-size: 24px; color: #ff6b9d; cursor: pointer; font-weight: bold; }
 #settingsPanel { width: 85%; max-width: 350px; }
 
-/* 自定义面板 */
+/* ===== 核心修复：自定义调整面板 ===== */
 #layoutPanel {
-  top: 15px; left: 15px; transform: scale(.9); opacity: 0; pointer-events: none; padding: 15px;
+  top: 15px; left: 15px; transform: scale(.9); opacity: 0; pointer-events: none; padding: 0;
   width: 250px; border-color: #ffd93d; border-radius: 15px;
-  transition: transform .3s cubic-bezier(.175,.885,.32,1.275), opacity .3s, height .3s ease;
-  overflow: hidden;
+  transition: transform .2s cubic-bezier(.175,.885,.32,1.275), opacity .2s;
+  overflow: hidden; /* 绝对锁死不溢出 */
 }
 #layoutPanel.show { transform: scale(1); opacity: 1; pointer-events: auto; }
 
-/* 头部文字绝不缩小，绝对居中 */
-#layoutPanel-header { cursor: move; display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 5px 0; margin-bottom: 5px; transition: border-color .3s; border-bottom: 1px solid transparent;}
+/* 标题恒居中对齐 */
+#layoutPanel-header { cursor: move; display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid transparent;}
 #layoutPanel.show:not(.collapsed) #layoutPanel-header { border-bottom-color: rgba(255,255,255,.2); }
-#layoutPanel-header h2 { margin: 0; font-size: 20px; color: #4dabf7; pointer-events: none; line-height: 1; }
+#layoutPanel-header h2 { margin: 0; font-size: 20px; color: #4dabf7; line-height: 1; }
 
-/* 抽屉同步过渡 */
-.panel-content, .btn-wrap { 
-  transition: all .3s ease; 
-  opacity: 1; 
+/* 纯包裹器，用于控制平滑展开 */
+.panel-expand-area {
+  transition: max-height 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.3s ease;
+  max-height: 1000px;
+  opacity: 1;
   overflow: hidden;
 }
-#layoutPanel.collapsed { height: 45px !important; padding: 10px 15px; }
-#layoutPanel.collapsed .panel-content,
-#layoutPanel.collapsed .btn-wrap { max-height: 0; opacity: 0; padding: 0; margin: 0; border: none; }
+#layoutPanel.collapsed .panel-expand-area {
+  max-height: 0 !important;
+  opacity: 0;
+}
 
 #toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; transition: transform .2s, opacity .2s; }
 #toggleCollapse:active { transform: scale(.94); opacity: 0.5; }
@@ -88,7 +91,7 @@ canvas { display: block; }
 .dynamic-inner { transition: opacity 0.2s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
-/* 滑块：轨道固定，只有小球平滑滑动 */
+/* 固定轨道长度的滑动条 */
 input[type="range"] { -webkit-appearance: none; background: transparent; outline: none; flex: 1; margin: 0 10px; position: relative; }
 input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(77,171,247,0.2); width: 100%; }
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #4dabf7; margin-top: -5px; transition: left 0.2s ease; }
@@ -96,11 +99,13 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16
 .white-btn { width: 100%; padding: 8px; border-radius: 8px; border: none; background: #fff; color: #333; font-weight: bold; transition: transform 0.2s, opacity 0.2s; }
 .white-btn:active { transform: scale(0.94); opacity: 0.5; }
 
-.btn-wrap { display: flex; flex-direction: column; gap: 8px; }
+.btn-wrap { display: flex; flex-direction: column; gap: 8px; padding: 15px; padding-top: 0; }
 #exitLayoutMode, #cancelExitMode { width: 100%; padding: 10px; border-radius: 10px; border: none; color: #fff; font-weight: bold; transition: transform .2s, opacity .2s; }
 #exitLayoutMode { background: #ff6b9d; }
 #cancelExitMode { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); }
 #exitLayoutMode:active, #cancelExitMode:active { transform: scale(.94); opacity: 0.5; }
+
+.panel-content { padding: 0 15px; }
 </style>
 </head>
 <body>
@@ -127,13 +132,15 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16
     <h2>调整键位</h2>
     <button id="toggleCollapse">▼</button>
   </div>
-  <div class="panel-content" id="layoutContent" style="display:flex; flex-direction:column;">
-    <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
-    <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
-  </div>
-  <div class="btn-wrap">
-    <button id="exitLayoutMode">保存并退出</button>
-    <button id="cancelExitMode">不保存退出</button>
+  <div class="panel-expand-area">
+    <div class="panel-content" id="layoutContent" style="display:flex; flex-direction:column;">
+      <p style="font-size:12px;color:#aaa;margin:0 0 10px 0;">点击场景元素调专属设置：</p>
+      <div id="dynamicSettings" class="dynamic-inner" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+    <div class="btn-wrap">
+      <button id="exitLayoutMode">保存并退出</button>
+      <button id="cancelExitMode">不保存退出</button>
+    </div>
   </div>
 </div>
 
@@ -183,18 +190,19 @@ let settings = {
   gearCfg: { size: 1, alpha: 1 }, mapCfg: { size: 1, alpha: 1 }
 };
 
+// 备份系统
 let backupSettings, backupStyles = {};
 
 function backupAll() {
   backupSettings = JSON.parse(JSON.stringify(settings));
   backupStyles = {
-    avatar: { transform: uiAvatar.style.transform, left: uiAvatar.style.left, top: uiAvatar.style.top },
-    hpBar: { transform: uiHpBar.style.transform, left: uiHpBar.style.left, top: uiHpBar.style.top },
-    joy: { transform: uiJoy.style.transform, left: uiJoy.style.left, top: uiJoy.style.top },
-    btnA: { transform: btnA.style.transform, left: btnA.style.left, top: btnA.style.top, bottom: btnA.style.bottom, right: btnA.style.right },
-    btnB: { transform: btnB.style.transform, left: btnB.style.left, top: btnB.style.top, bottom: btnB.style.bottom, right: btnB.style.right },
-    gear: { transform: btnSettings.style.transform, left: btnSettings.style.left, top: btnSettings.style.top, bottom: btnSettings.style.bottom, right: btnSettings.style.right },
-    map: { transform: minimapContainer.style.transform, left: minimapContainer.style.left, top: minimapContainer.style.top, bottom: minimapContainer.style.bottom, right: minimapContainer.style.right }
+    avatar: { transform: uiAvatar.style.transform, left: uiAvatar.style.left, top: uiAvatar.style.top, right: uiAvatar.style.right, bottom: uiAvatar.style.bottom },
+    hpBar: { transform: uiHpBar.style.transform, left: uiHpBar.style.left, top: uiHpBar.style.top, right: uiHpBar.style.right, bottom: uiHpBar.style.bottom },
+    joy: { transform: uiJoy.style.transform, left: uiJoy.style.left, top: uiJoy.style.top, right: uiJoy.style.right, bottom: uiJoy.style.bottom },
+    btnA: { transform: btnA.style.transform, left: btnA.style.left, top: btnA.style.top, right: btnA.style.right, bottom: btnA.style.bottom },
+    btnB: { transform: btnB.style.transform, left: btnB.style.left, top: btnB.style.top, right: btnB.style.right, bottom: btnB.style.bottom },
+    gear: { transform: btnSettings.style.transform, left: btnSettings.style.left, top: btnSettings.style.top, right: btnSettings.style.right, bottom: btnSettings.style.bottom },
+    map: { transform: minimapContainer.style.transform, left: minimapContainer.style.left, top: minimapContainer.style.top, right: minimapContainer.style.right, bottom: minimapContainer.style.bottom }
   };
 }
 
@@ -203,11 +211,15 @@ function restoreAll() {
   for (let key in backupStyles) {
     let el = document.getElementById(key === 'gear' ? 'btnSettings' : key === 'map' ? 'minimapContainer' : key === 'hpBar' ? 'uiHpBar' : 'ui' + key.charAt(0).toUpperCase() + key.slice(1));
     if (key === 'btnA' || key === 'btnB' || key === 'gear' || key === 'map') el = document.getElementById(key === 'gear' ? 'btnSettings' : key === 'map' ? 'minimapContainer' : 'btn' + key.charAt(3).toUpperCase());
-    el.style.transform = backupStyles[key].transform;
-    el.style.left = backupStyles[key].left; el.style.top = backupStyles[key].top;
-    if (backupStyles[key].bottom) el.style.bottom = backupStyles[key].bottom;
-    if (backupStyles[key].right) el.style.right = backupStyles[key].right;
+    
+    // 彻底清理并精确还原，防止坐标拉扯
+    el.style.left = backupStyles[key].left || '';
+    el.style.top = backupStyles[key].top || '';
+    el.style.right = backupStyles[key].right || '';
+    el.style.bottom = backupStyles[key].bottom || '';
+    if (backupStyles[key].transform) el.style.setProperty('transform', backupStyles[key].transform, 'important');
   }
+  updateDOMUI();
 }
 
 function bindPress(el) {
@@ -281,7 +293,7 @@ function buildSlider(label, val, min, max, cb) {
 
 function buildDrawerBtn(text, isShow, cb) {
   let wrap = document.createElement('div');
-  wrap.className = 'drawer-wrap';
+  wrap.style.marginTop = '10px';
   let btn = document.createElement('button');
   btn.className = 'white-btn';
   btn.innerText = text + (isShow ? '显示' : '隐藏');
@@ -375,7 +387,7 @@ function selectUIElement(target) {
     dynamicSettings.appendChild(buildSlider('大小', settings.gearCfg.size, .5, 1.5, v => { settings.gearCfg.size = v; updateDOMUI(); }));
   } else if (target === 'map') {
     dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">小地图设置</h3>';
-    // 限制小地图最大为 1
+    // 限制小地图只能缩小，最大 1
     dynamicSettings.appendChild(buildSlider('大小', settings.mapCfg.size, .5, 1, v => { settings.mapCfg.size = v; updateDOMUI(); }));
   }
 }
