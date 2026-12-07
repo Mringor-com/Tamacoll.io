@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>终极修复版</title>
+<title>终极顺滑自定义键位</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: sans-serif; color: #fff;}
@@ -13,6 +13,7 @@ canvas { display: block; }
   position: fixed; display: flex; justify-content: center; align-items: center;
   font-weight: bold; z-index: 10; border-radius: 50%;
   border: 2px solid transparent; 
+  /* 0.2s 极速反馈 */
   transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .ui-node.pressed {
@@ -67,22 +68,22 @@ canvas { display: block; }
 }
 #layoutPanel.show { transform: scale(1); opacity: 1; pointer-events: auto; }
 
-/* 顺滑的抽屉效果 */
+/* 抽屉效果，高度和透明度平滑过渡 */
 .panel-content, .btn-wrap { 
   transition: max-height .3s ease, opacity .3s ease, padding .3s ease, margin .3s ease; 
   max-height: 1000px; opacity: 1; overflow: hidden;
 }
-#layoutPanel.collapsed { height: 60px !important; }
+#layoutPanel.collapsed { height: 50px !important; } /* 收起只留头部 */
 #layoutPanel.collapsed .panel-content,
 #layoutPanel.collapsed .btn-wrap { max-height: 0; opacity: 0; padding: 0; margin: 0; border: none; }
-#layoutPanel.collapsed h2 { margin: 0; font-size: 16px; }
+#layoutPanel.collapsed h2 { font-size: 20px !important; margin: 0; } /* 标题文字不变小 */
 
 #toggleCollapse { background: transparent; border: none; color: #fff; font-size: 18px; cursor: pointer; padding: 0; min-width: 30px; transition: transform .2s, opacity .2s; }
 #toggleCollapse:active { transform: scale(.94); opacity: 0.5; }
 
 #layoutPanel-header { cursor: move; display: flex; justify-content: space-between; align-items: center; width: 100%; border-bottom: 1px solid rgba(255,255,255,.2); padding-bottom: 5px; margin-bottom: 10px; }
 
-.dynamic-inner { transition: opacity .2s ease; }
+.dynamic-inner { transition: opacity .3s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
 input[type="range"] { -webkit-appearance: none; background: transparent; outline: none; width: 100px; }
@@ -176,34 +177,31 @@ let settings = {
   gearCfg: { size: 1, alpha: 1 }, mapCfg: { size: 1, alpha: 1 }
 };
 
-// 备份系统
-let backupSettings, backupPositions = {};
+let backupSettings, backupStyles = {};
 
 function backupAll() {
   backupSettings = JSON.parse(JSON.stringify(settings));
-  backupPositions = {
-    avatar: { left: uiAvatar.style.left, top: uiAvatar.style.top },
-    hpBar: { left: uiHpBar.style.left, top: uiHpBar.style.top },
-    joy: { left: uiJoy.style.left, top: uiJoy.style.top },
-    btnA: { left: btnA.style.left, top: btnA.style.top, bottom: btnA.style.bottom, right: btnA.style.right },
-    btnB: { left: btnB.style.left, top: btnB.style.top, bottom: btnB.style.bottom, right: btnB.style.right },
-    gear: { left: btnSettings.style.left, top: btnSettings.style.top, bottom: btnSettings.style.bottom, right: btnSettings.style.right },
-    map: { left: minimapContainer.style.left, top: minimapContainer.style.top, bottom: minimapContainer.style.bottom, right: minimapContainer.style.right }
+  backupStyles = {
+    avatar: { transform: uiAvatar.style.transform, left: uiAvatar.style.left, top: uiAvatar.style.top },
+    hpBar: { transform: uiHpBar.style.transform, left: uiHpBar.style.left, top: uiHpBar.style.top },
+    joy: { transform: uiJoy.style.transform, left: uiJoy.style.left, top: uiJoy.style.top },
+    btnA: { transform: btnA.style.transform, left: btnA.style.left, top: btnA.style.top, bottom: btnA.style.bottom, right: btnA.style.right },
+    btnB: { transform: btnB.style.transform, left: btnB.style.left, top: btnB.style.top, bottom: btnB.style.bottom, right: btnB.style.right },
+    gear: { transform: btnSettings.style.transform, left: btnSettings.style.left, top: btnSettings.style.top, bottom: btnSettings.style.bottom, right: btnSettings.style.right },
+    map: { transform: minimapContainer.style.transform, left: minimapContainer.style.left, top: minimapContainer.style.top, bottom: minimapContainer.style.bottom, right: minimapContainer.style.right }
   };
 }
 
 function restoreAll() {
   settings = JSON.parse(JSON.stringify(backupSettings));
-  uiAvatar.style.left = backupPositions.avatar.left; uiAvatar.style.top = backupPositions.avatar.top;
-  uiHpBar.style.left = backupPositions.hpBar.left; uiHpBar.style.top = backupPositions.hpBar.top;
-  uiJoy.style.left = backupPositions.joy.left; uiJoy.style.top = backupPositions.joy.top;
-  
-  btnA.style.left = backupPositions.btnA.left; btnA.style.top = backupPositions.btnA.top; btnA.style.bottom = backupPositions.btnA.bottom; btnA.style.right = backupPositions.btnA.right;
-  btnB.style.left = backupPositions.btnB.left; btnB.style.top = backupPositions.btnB.top; btnB.style.bottom = backupPositions.btnB.bottom; btnB.style.right = backupPositions.btnB.right;
-  btnSettings.style.left = backupPositions.gear.left; btnSettings.style.top = backupPositions.gear.top; btnSettings.style.bottom = backupPositions.gear.bottom; btnSettings.style.right = backupPositions.gear.right;
-  minimapContainer.style.left = backupPositions.map.left; minimapContainer.style.top = backupPositions.map.top; minimapContainer.style.bottom = backupPositions.map.bottom; minimapContainer.style.right = backupPositions.map.right;
-  
-  updateDOMUI();
+  for (let key in backupStyles) {
+    let el = document.getElementById(key === 'gear' ? 'btnSettings' : key === 'map' ? 'minimapContainer' : key === 'hpBar' ? 'uiHpBar' : 'ui' + key.charAt(0).toUpperCase() + key.slice(1));
+    if (key === 'btnA' || key === 'btnB' || key === 'gear' || key === 'map') el = document.getElementById(key === 'gear' ? 'btnSettings' : key === 'map' ? 'minimapContainer' : 'btn' + key.charAt(3).toUpperCase());
+    el.style.transform = backupStyles[key].transform;
+    el.style.left = backupStyles[key].left; el.style.top = backupStyles[key].top;
+    if (backupStyles[key].bottom) el.style.bottom = backupStyles[key].bottom;
+    if (backupStyles[key].right) el.style.right = backupStyles[key].right;
+  }
 }
 
 function bindPress(el) {
@@ -214,7 +212,7 @@ function bindPress(el) {
 [uiPlayerPreview, uiFakeMonster, uiAvatar, uiHpBar, uiJoy, btnA, btnB, btnSettings, minimapContainer].forEach(bindPress);
 
 function updateDOMUI() {
-  // 修复：直接赋 transform 的 scale，不用正则替换，简单直接
+  // 修复：通过 style.setProperty 设置精确缩放，不破坏已有布局
   uiAvatar.style.transform = `scale(${settings.avatarCfg.size})`;
   uiHpBar.style.transform = `scale(${settings.hpBarCfg.size})`;
   document.getElementById('uiHpBarText').style.display = settings.hpBarCfg.showNumber ? 'block' : 'none';
