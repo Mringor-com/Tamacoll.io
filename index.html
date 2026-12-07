@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>UI与自定义键位 完美终版</title>
+<title>终极完美版</title>
 <style>
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 body { margin: 0; overflow: hidden; background: #1a1a2e; touch-action: none; user-select: none; font-family: sans-serif; color: #fff;}
@@ -14,7 +14,7 @@ canvas { display: block; }
   position: fixed; display: flex; justify-content: center; align-items: center;
   font-weight: bold; z-index: 10; border-radius: 50%;
   border: 2px solid transparent; 
-  /* 强制缩放中心点，防止缩放时连线偏移 */
+  /* 核心：锁定中心点，缩小放大绝对不偏 */
   transform-origin: center center; 
   transition: transform 0.2s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -88,10 +88,10 @@ canvas { display: block; }
 .dynamic-inner { transition: opacity 0.2s ease; }
 .dynamic-inner.fade { opacity: 0; }
 
-/* 滑块平滑与按钮反馈 */
-input[type="range"] { -webkit-appearance: none; background: transparent; outline: none; flex: 1; margin: 0 10px; }
-input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(77,171,247,0.2); }
-input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #4dabf7; margin-top: -5px; transition: transform .2s; }
+/* 滑块：轨道固定，只有小球平滑滑动 */
+input[type="range"] { -webkit-appearance: none; background: transparent; outline: none; flex: 1; margin: 0 10px; position: relative; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(77,171,247,0.2); width: 100%; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #4dabf7; margin-top: -5px; transition: left 0.2s ease; }
 
 .white-btn { width: 100%; padding: 8px; border-radius: 8px; border: none; background: #fff; color: #333; font-weight: bold; transition: transform 0.2s, opacity 0.2s; }
 .white-btn:active { transform: scale(0.94); opacity: 0.5; }
@@ -375,7 +375,8 @@ function selectUIElement(target) {
     dynamicSettings.appendChild(buildSlider('大小', settings.gearCfg.size, .5, 1.5, v => { settings.gearCfg.size = v; updateDOMUI(); }));
   } else if (target === 'map') {
     dynamicSettings.innerHTML = '<h3 style="margin:0;color:#4dabf7;">小地图设置</h3>';
-    dynamicSettings.appendChild(buildSlider('大小', settings.mapCfg.size, .5, 2, v => { settings.mapCfg.size = v; updateDOMUI(); }));
+    // 限制小地图最大为 1
+    dynamicSettings.appendChild(buildSlider('大小', settings.mapCfg.size, .5, 1, v => { settings.mapCfg.size = v; updateDOMUI(); }));
   }
 }
 
